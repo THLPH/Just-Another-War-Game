@@ -1,0 +1,20 @@
+# Godot 4 project cache & imports
+.godot/
+*.translation
+
+# Build & export artifacts
+/android/
+/build/
+/bin/
+
+export_credentials.cfg
+
+# Temporary & backup files
+*.tmp
+*.bak
+
+# IDEs & OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
