@@ -37,6 +37,13 @@ func _draw():
 		var color = Color.BLUE if node_data["owner"] == "player" else (Color.RED if node_data["owner"] == "bot" else Color.GRAY)
 		draw_circle(node_data["pos"], 16.0, color)
 
+# Hand a city over to a new owner and recolor it
+func capture_node(node_id: String, new_owner: String):
+	if map_nodes[node_id]["owner"] == new_owner:
+		return
+	map_nodes[node_id]["owner"] = new_owner
+	queue_redraw()
+
 # Simple BFS / Pathfinding on our node network
 func find_path(start_node_id: String, target_node_id: String) -> Array:
 	var queue = [[start_node_id]]
