@@ -10,5 +10,8 @@ script = ExtResource("1_e0an3")
 [node name="Unit" type="Node2D" parent="." unique_id=1586994119]
 script = ExtResource("2_p5pve")
 
+[node name="Unit2" type="Node2D" parent="." unique_id=1730462895]
+script = ExtResource("2_p5pve")
+
 [node name="MapManager" type="Node2D" parent="." unique_id=1449870139]
 script = ExtResource("3_urblq")
