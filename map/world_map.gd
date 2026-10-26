@@ -1,0 +1,46 @@
+class_name WorldMap
+extends Node2D
+## The road network. Every City child is part of the map.
+
+const ROAD_COLOR = Color(0.4, 0.4, 0.4)
+const ROAD_WIDTH = 3.0
+
+var cities: Array[City] = []
+
+# Point IDs in the graph are indexes into `cities`
+var _graph := AStar2D.new()
+
+func _ready() -> void:
+	for child in get_children():
+		if child is City:
+			_graph.add_point(cities.size(), child.position)
+			cities.append(child)
+
+	for city in cities:
+		for other in city.roads_to:
+			_graph.connect_points(cities.find(city), cities.find(other))
+
+func _draw() -> void:
+	for city in cities:
+		for other in city.roads_to:
+			draw_line(city.position, other.position, ROAD_COLOR, ROAD_WIDTH)
+
+## Shortest route by road, including both ends. Empty if there's no way through.
+func find_route(from: City, to: City) -> Array[City]:
+	var route: Array[City] = []
+	for id in _graph.get_id_path(cities.find(from), cities.find(to)):
+		route.append(cities[id])
+	return route
+
+func get_route_length(route: Array[City]) -> float:
+	var length := 0.0
+	for i in range(1, route.size()):
+		length += route[i - 1].position.distance_to(route[i].position)
+	return length
+
+## City under a point, or null.
+func get_city_at(point: Vector2) -> City:
+	for city in cities:
+		if city.contains_point(point):
+			return city
+	return null

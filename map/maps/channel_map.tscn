@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://map/world_map.gd" id="1"]
+[ext_resource type="PackedScene" path="res://map/city.tscn" id="2"]
+[ext_resource type="Resource" path="res://teams/player.tres" id="3"]
+[ext_resource type="Resource" path="res://teams/bot.tres" id="4"]
+
+[node name="ChannelMap" type="Node2D"]
+script = ExtResource("1")
+
+[node name="London" parent="." node_paths=PackedStringArray("roads_to") instance=ExtResource("2")]
+position = Vector2(300, 300)
+display_name = "London"
+owner_team = ExtResource("3")
+roads_to = [NodePath("../Dover")]
+
+[node name="Dover" parent="." node_paths=PackedStringArray("roads_to") instance=ExtResource("2")]
+position = Vector2(550, 400)
+display_name = "Dover"
+roads_to = [NodePath("../Paris")]
+
+[node name="Paris" parent="." instance=ExtResource("2")]
+position = Vector2(800, 350)
+display_name = "Paris"
+owner_team = ExtResource("4")
