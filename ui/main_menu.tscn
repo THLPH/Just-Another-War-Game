@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/main_menu.gd" id="1"]
+
+[node name="MainMenu" type="Control" node_paths=PackedStringArray("solo_button", "host_button", "join_button", "address_edit", "password_edit", "message_label")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+solo_button = NodePath("Center/Box/Solo")
+host_button = NodePath("Center/Box/Host")
+join_button = NodePath("Center/Box/Join")
+address_edit = NodePath("Center/Box/Address")
+password_edit = NodePath("Center/Box/Password")
+message_label = NodePath("Center/Box/Message")
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Box" type="VBoxContainer" parent="Center"]
+custom_minimum_size = Vector2(480, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 48
+text = "Just Another War Game"
+horizontal_alignment = 1
+
+[node name="Solo" type="Button" parent="Center/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Play solo"
+
+[node name="Divider" type="HSeparator" parent="Center/Box"]
+layout_mode = 2
+
+[node name="Password" type="LineEdit" parent="Center/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+placeholder_text = "Match password (optional)"
+secret = true
+
+[node name="Host" type="Button" parent="Center/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Host a match"
+
+[node name="Address" type="LineEdit" parent="Center/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+placeholder_text = "Host's address"
+
+[node name="Join" type="Button" parent="Center/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Join a match"
+
+[node name="Message" type="Label" parent="Center/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1
+autowrap_mode = 2

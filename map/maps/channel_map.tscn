@@ -2,11 +2,15 @@
 
 [ext_resource type="Script" path="res://map/world_map.gd" id="1"]
 [ext_resource type="PackedScene" path="res://map/city.tscn" id="2"]
-[ext_resource type="Resource" path="res://teams/player.tres" id="3"]
-[ext_resource type="Resource" path="res://teams/bot.tres" id="4"]
+[ext_resource type="Resource" path="res://teams/blue.tres" id="3"]
+[ext_resource type="Resource" path="res://teams/red.tres" id="4"]
+[ext_resource type="Script" path="res://map/unit_placement.gd" id="5"]
+[ext_resource type="Resource" path="res://units/types/infantry.tres" id="6"]
+[ext_resource type="Script" path="res://teams/team.gd" id="7"]
 
 [node name="ChannelMap" type="Node2D"]
 script = ExtResource("1")
+teams = Array[ExtResource("7")]([ExtResource("3"), ExtResource("4")])
 
 [node name="London" parent="." node_paths=PackedStringArray("roads_to") instance=ExtResource("2")]
 position = Vector2(300, 300)
@@ -23,3 +27,17 @@ roads_to = [NodePath("../Paris")]
 position = Vector2(800, 350)
 display_name = "Paris"
 owner_team = ExtResource("4")
+
+[node name="BlueInfantry" type="Node" parent="." node_paths=PackedStringArray("city")]
+script = ExtResource("5")
+type = ExtResource("6")
+team = ExtResource("3")
+city = NodePath("../London")
+count = 2
+
+[node name="RedInfantry" type="Node" parent="." node_paths=PackedStringArray("city")]
+script = ExtResource("5")
+type = ExtResource("6")
+team = ExtResource("4")
+city = NodePath("../Paris")
+count = 2

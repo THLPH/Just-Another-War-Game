@@ -3,9 +3,10 @@ extends Node2D
 ## Turns mouse input into selections and orders.
 ## Left click selects (Shift adds/removes), right click sends the selection to a city.
 
-@export var team: Team
 @export var world_map: WorldMap
 @export var roster: UnitRoster
+@export var seats: Seats
+@export var commands: Commands
 
 var selected_units: Array[Unit] = []
 
@@ -34,10 +35,8 @@ func _select_at(point: Vector2, add_to_selection: bool) -> void:
 
 func _order_selected_to(point: Vector2) -> void:
 	var city := world_map.get_city_at(point)
-	if city == null:
-		return
-	for unit in selected_units:
-		unit.order_move_to(city)
+	if city != null and not selected_units.is_empty():
+		commands.request_move(selected_units, city)
 
 func _select(unit: Unit) -> void:
 	selected_units.append(unit)
@@ -55,7 +54,7 @@ func _clear_selection() -> void:
 func _get_own_unit_at(point: Vector2) -> Unit:
 	var closest: Unit = null
 	var closest_distance := INF
-	for unit in roster.get_team_units(team):
+	for unit in roster.get_team_units(seats.local_team):
 		var distance := point.distance_to(unit.counter.global_position)
 		if unit.counter.contains_point(point) and distance < closest_distance:
 			closest = unit

@@ -1,0 +1,95 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://map/maps/channel_map.tscn" id="1"]
+[ext_resource type="Script" path="res://units/unit_roster.gd" id="2"]
+[ext_resource type="PackedScene" path="res://units/unit.tscn" id="3"]
+[ext_resource type="Script" path="res://units/unit_stacker.gd" id="4"]
+[ext_resource type="Script" path="res://systems/combat_system.gd" id="5"]
+[ext_resource type="Script" path="res://systems/capture_system.gd" id="6"]
+[ext_resource type="Script" path="res://controllers/player_controller.gd" id="7"]
+[ext_resource type="Script" path="res://controllers/ai_controller.gd" id="8"]
+[ext_resource type="Script" path="res://match/match.gd" id="9"]
+[ext_resource type="Script" path="res://match/seats.gd" id="10"]
+[ext_resource type="Script" path="res://match/commands.gd" id="11"]
+[ext_resource type="Script" path="res://match/host_only.gd" id="12"]
+[ext_resource type="Script" path="res://ui/team_label.gd" id="13"]
+[ext_resource type="Script" path="res://ui/leave_button.gd" id="14"]
+
+[node name="Match" type="Node2D" node_paths=PackedStringArray("world_map", "roster", "seats")]
+script = ExtResource("9")
+world_map = NodePath("Map")
+roster = NodePath("Units")
+seats = NodePath("Seats")
+
+[node name="Map" parent="." instance=ExtResource("1")]
+
+[node name="Units" type="Node2D" parent="." node_paths=PackedStringArray("world_map", "spawner")]
+script = ExtResource("2")
+unit_scene = ExtResource("3")
+spawner = NodePath("../UnitSpawner")
+world_map = NodePath("../Map")
+
+[node name="UnitSpawner" type="MultiplayerSpawner" parent="."]
+spawn_path = NodePath("../Units")
+
+[node name="UnitStacker" type="Node" parent="." node_paths=PackedStringArray("roster")]
+script = ExtResource("4")
+roster = NodePath("../Units")
+
+[node name="Seats" type="Node" parent="." node_paths=PackedStringArray("world_map")]
+script = ExtResource("10")
+world_map = NodePath("../Map")
+
+[node name="Commands" type="Node" parent="." node_paths=PackedStringArray("world_map", "roster", "seats")]
+script = ExtResource("11")
+world_map = NodePath("../Map")
+roster = NodePath("../Units")
+seats = NodePath("../Seats")
+
+[node name="PlayerController" type="Node2D" parent="." node_paths=PackedStringArray("world_map", "roster", "seats", "commands")]
+script = ExtResource("7")
+world_map = NodePath("../Map")
+roster = NodePath("../Units")
+seats = NodePath("../Seats")
+commands = NodePath("../Commands")
+
+[node name="HostOnly" type="Node" parent="."]
+script = ExtResource("12")
+
+[node name="CombatSystem" type="Node" parent="HostOnly" node_paths=PackedStringArray("roster")]
+script = ExtResource("5")
+roster = NodePath("../../Units")
+
+[node name="CaptureSystem" type="Node" parent="HostOnly" node_paths=PackedStringArray("roster")]
+script = ExtResource("6")
+roster = NodePath("../../Units")
+
+[node name="AIController" type="Node" parent="HostOnly" node_paths=PackedStringArray("world_map", "roster", "seats", "commands")]
+script = ExtResource("8")
+world_map = NodePath("../../Map")
+roster = NodePath("../../Units")
+seats = NodePath("../../Seats")
+commands = NodePath("../../Commands")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="TeamLabel" type="Label" parent="HUD" node_paths=PackedStringArray("seats")]
+script = ExtResource("13")
+offset_left = 24.0
+offset_top = 16.0
+theme_override_font_sizes/font_size = 28
+seats = NodePath("../../Seats")
+
+[node name="LeaveButton" type="Button" parent="HUD"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -144.0
+offset_top = 16.0
+offset_right = -24.0
+offset_bottom = 60.0
+grow_horizontal = 0
+focus_mode = 0
+theme_override_font_sizes/font_size = 24
+text = "Leave"
+script = ExtResource("14")

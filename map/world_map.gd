@@ -1,11 +1,15 @@
 class_name WorldMap
 extends Node2D
-## The road network. Every City child is part of the map.
+## The road network and who starts where. City and UnitPlacement children are part of the map.
 
 const ROAD_COLOR = Color(0.4, 0.4, 0.4)
 const ROAD_WIDTH = 3.0
 
+## Every side on this map. Players take the first free one, the AI runs the rest.
+@export var teams: Array[Team] = []
+
 var cities: Array[City] = []
+var unit_placements: Array[UnitPlacement] = []
 
 # Point IDs in the graph are indexes into `cities`
 var _graph := AStar2D.new()
@@ -15,6 +19,8 @@ func _ready() -> void:
 		if child is City:
 			_graph.add_point(cities.size(), child.position)
 			cities.append(child)
+		elif child is UnitPlacement:
+			unit_placements.append(child)
 
 	for city in cities:
 		for other in city.roads_to:
@@ -37,6 +43,13 @@ func get_route_length(route: Array[City]) -> float:
 	for i in range(1, route.size()):
 		length += route[i - 1].position.distance_to(route[i].position)
 	return length
+
+## City by node name, or null.
+func get_city(city_name: String) -> City:
+	for city in cities:
+		if city.name == city_name:
+			return city
+	return null
 
 ## City under a point, or null.
 func get_city_at(point: Vector2) -> City:

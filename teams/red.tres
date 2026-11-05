@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Player"
-city_color = Color(0, 0, 1, 1)
-unit_color = Color(1, 0.85, 0, 1)
+display_name = "Red"
+city_color = Color(1, 0, 0, 1)
+unit_color = Color(1, 0.45, 0.4, 1)

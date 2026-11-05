@@ -4,11 +4,26 @@
 [ext_resource type="Script" path="res://units/health.gd" id="2"]
 [ext_resource type="Script" path="res://units/unit_movement.gd" id="3"]
 [ext_resource type="Script" path="res://units/unit_counter.gd" id="4"]
-[ext_resource type="Resource" path="res://units/types/infantry.tres" id="5"]
 
-[node name="Unit" type="Node2D"]
+[sub_resource type="SceneReplicationConfig" id="Replication"]
+properties/0/path = NodePath("Health:current")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+properties/1/path = NodePath("Movement:current_city_name")
+properties/1/spawn = true
+properties/1/replication_mode = 2
+properties/2/path = NodePath("Movement:next_city_name")
+properties/2/spawn = true
+properties/2/replication_mode = 2
+properties/3/path = NodePath("Movement:synced_position")
+properties/3/spawn = true
+properties/3/replication_mode = 2
+
+[node name="Unit" type="Node2D" node_paths=PackedStringArray("health", "movement", "counter")]
 script = ExtResource("1")
-type = ExtResource("5")
+health = NodePath("Health")
+movement = NodePath("Movement")
+counter = NodePath("Counter")
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("2")
@@ -18,3 +33,7 @@ script = ExtResource("3")
 
 [node name="Counter" type="Node2D" parent="."]
 script = ExtResource("4")
+
+[node name="Synchronizer" type="MultiplayerSynchronizer" parent="."]
+delta_interval = 0.1
+replication_config = SubResource("Replication")

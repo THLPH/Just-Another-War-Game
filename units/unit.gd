@@ -1,24 +1,24 @@
 class_name Unit
 extends Node2D
 ## A unit on the map. Ties its parts together, the parts do the actual work.
-## Everything outside this scene should talk to the unit, not to its parts.
+## Create units with UnitRoster.spawn(), and give them orders through Commands.
 
-signal arrived(unit: Unit, city: City)
+signal arrived(unit: Unit, city: City) ## Host only
+signal died(unit: Unit) ## Host only
 signal parking_changed ## Left a city or stopped in one
-signal died(unit: Unit)
 
-@export var type: UnitType
-@export var team: Team
-@export var start_city: City
+@export var health: Health
+@export var movement: UnitMovement
+@export var counter: UnitCounter
 
-@onready var health: Health = $Health
-@onready var movement: UnitMovement = $Movement
-@onready var counter: UnitCounter = $Counter
+var type: UnitType
+var team: Team
 
-## Called by the roster once the unit is in the game.
-func setup(world_map: WorldMap) -> void:
-	movement.departed.connect(parking_changed.emit)
-	movement.stopped.connect(parking_changed.emit)
+## Has to run before the unit enters the tree, that's when the host's values come in.
+func setup(unit_type: UnitType, unit_team: Team, start_city: City, world_map: WorldMap) -> void:
+	type = unit_type
+	team = unit_team
+	movement.parking_changed.connect(parking_changed.emit)
 	movement.arrived.connect(func(city: City): arrived.emit(self, city))
 	health.changed.connect(func(): counter.health_fraction = health.get_fraction())
 	health.died.connect(func(): died.emit(self))
