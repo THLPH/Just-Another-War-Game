@@ -7,6 +7,9 @@ const ROAD_WIDTH = 3.0
 
 ## Every side on this map. Players take the first free one, the AI runs the rest.
 @export var teams: Array[Team] = []
+@export var km_per_pixel: float = 0.5
+## What every team begins with. Also decides which commodities this map uses.
+@export var starting_stock: Dictionary[Commodity, float] = {}
 
 var cities: Array[City] = []
 var unit_placements: Array[UnitPlacement] = []
@@ -38,11 +41,14 @@ func find_route(from: City, to: City) -> Array[City]:
 		route.append(cities[id])
 	return route
 
-func get_route_length(route: Array[City]) -> float:
+func get_route_km(route: Array[City]) -> float:
 	var length := 0.0
 	for i in range(1, route.size()):
-		length += route[i - 1].position.distance_to(route[i].position)
+		length += get_distance_km(route[i - 1].position, route[i].position)
 	return length
+
+func get_distance_km(from: Vector2, to: Vector2) -> float:
+	return from.distance_to(to) * km_per_pixel
 
 ## City by node name, or null.
 func get_city(city_name: String) -> City:

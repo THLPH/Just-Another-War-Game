@@ -15,7 +15,7 @@ var type: UnitType
 var team: Team
 
 ## Has to run before the unit enters the tree, that's when the host's values come in.
-func setup(unit_type: UnitType, unit_team: Team, start_city: City, world_map: WorldMap) -> void:
+func setup(unit_type: UnitType, unit_team: Team, start_city: City, world_map: WorldMap, clock: GameClock) -> void:
 	type = unit_type
 	team = unit_team
 	movement.parking_changed.connect(parking_changed.emit)
@@ -25,7 +25,7 @@ func setup(unit_type: UnitType, unit_team: Team, start_city: City, world_map: Wo
 
 	counter.color = team.unit_color
 	health.setup(type.max_health)
-	movement.setup(self, world_map, start_city, type.speed)
+	movement.setup(self, world_map, clock, start_city, type.speed_kmh)
 
 func order_move_to(city: City) -> void:
 	movement.order_to(city)
@@ -42,3 +42,15 @@ func is_enemy_of(other: Unit) -> bool:
 ## Parked in a city our team owns.
 func is_garrisoned() -> bool:
 	return not is_moving() and get_current_city().owner_team == team
+
+func save_state() -> Dictionary:
+	return {
+		"type": type.resource_path,
+		"team": team.resource_path,
+		"health": health.current,
+		"movement": movement.save_state(),
+	}
+
+func load_state(state: Dictionary) -> void:
+	health.current = state["health"]
+	movement.load_state(state["movement"])

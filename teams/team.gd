@@ -7,3 +7,5 @@ extends Resource
 @export var display_name: String = ""
 @export var city_color: Color = Color.WHITE
 @export var unit_color: Color = Color.WHITE
+## What this team can build.
+@export var unit_types: Array[UnitType] = []

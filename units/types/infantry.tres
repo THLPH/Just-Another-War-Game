@@ -1,11 +1,19 @@
 [gd_resource type="Resource" script_class="UnitType" format=3]
 
 [ext_resource type="Script" path="res://units/unit_type.gd" id="1"]
+[ext_resource type="Script" path="res://economy/commodity.gd" id="2"]
+[ext_resource type="Resource" path="res://economy/commodities/money.tres" id="3"]
+[ext_resource type="Resource" path="res://economy/commodities/manpower.tres" id="4"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Infantry"
 max_health = 100.0
-damage_per_second = 10.0
-attack_range = 50.0
-speed = 160.0
+damage_per_hour = 10.0
+attack_range_km = 25.0
+speed_kmh = 30.0
+cost = Dictionary[ExtResource("2"), float]({
+ExtResource("3"): 1000.0,
+ExtResource("4"): 500.0
+})
+build_hours = 8.0

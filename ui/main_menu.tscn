@@ -2,12 +2,13 @@
 
 [ext_resource type="Script" path="res://ui/main_menu.gd" id="1"]
 
-[node name="MainMenu" type="Control" node_paths=PackedStringArray("solo_button", "host_button", "join_button", "address_edit", "password_edit", "message_label")]
+[node name="MainMenu" type="Control" node_paths=PackedStringArray("war_picker", "solo_button", "host_button", "join_button", "address_edit", "password_edit", "message_label")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1")
+war_picker = NodePath("Center/Box/War")
 solo_button = NodePath("Center/Box/Solo")
 host_button = NodePath("Center/Box/Host")
 join_button = NodePath("Center/Box/Join")
@@ -31,6 +32,10 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 48
 text = "Just Another War Game"
 horizontal_alignment = 1
+
+[node name="War" type="OptionButton" parent="Center/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
 
 [node name="Solo" type="Button" parent="Center/Box"]
 layout_mode = 2

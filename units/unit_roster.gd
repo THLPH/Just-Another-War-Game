@@ -9,6 +9,7 @@ signal unit_arrived(unit: Unit, city: City) ## Host only
 signal parking_changed
 
 @export var world_map: WorldMap
+@export var clock: GameClock
 @export var unit_scene: PackedScene
 @export var spawner: MultiplayerSpawner
 
@@ -37,7 +38,7 @@ func get_unit(unit_name: String) -> Unit:
 # Runs on every machine for each new unit
 func _create_unit(data: Array) -> Unit:
 	var unit: Unit = unit_scene.instantiate()
-	unit.setup(load(data[0]), load(data[1]), world_map.get_city(data[2]), world_map)
+	unit.setup(load(data[0]), load(data[1]), world_map.get_city(data[2]), world_map, clock)
 	return unit
 
 func _register(unit: Unit) -> void:

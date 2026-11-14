@@ -1,7 +1,7 @@
 class_name UnitMovement
 extends Node
 ## Walks its body along the roads, one city at a time.
-## The host does the walking, everyone else follows the positions it sends.
+## The host does the walking, everyone else follows along.
 
 signal arrived(city: City) ## Host only
 signal parking_changed ## Left a city or stopped in one
@@ -19,10 +19,13 @@ var next_city: City:
 		next_city = value
 		if is_moving() != was_moving:
 			parking_changed.emit()
+## How far we are between the two. The position follows from this, not the other way
+## around: at 1x a unit moves too little per tick for screen coordinates to keep up with.
+var road_km: float = 0.0
 ## Set by combat while an enemy is in the way. We keep our orders and wait.
 var is_blocked: bool = false
 
-# These three are what goes over the network
+# These three are what goes over the network. The road comes last, it completes the picture
 var current_city_name: String:
 	get:
 		return current_city.name
@@ -33,28 +36,28 @@ var next_city_name: String:
 		return next_city.name if next_city else &""
 	set(value):
 		next_city = _world_map.get_city(value)
-var synced_position: Vector2:
+var synced_road_km: float:
 	get:
-		return _body.position
+		return road_km
 	set(value):
-		_host_position = value
-		if not is_node_ready() or _body.position.distance_to(value) > MAX_LAG_DISTANCE:
-			_body.position = value
-			_body.reset_physics_interpolation()
+		road_km = value
+		if not is_node_ready() or _body.position.distance_to(_get_road_position()) > MAX_LAG_DISTANCE:
+			_snap_to_road()
 
 var _body: Node2D
 var _world_map: WorldMap
-var _speed: float
+var _clock: GameClock
+var _speed_kmh: float
 var _route: Array[City] = []
-var _host_position: Vector2
 
-func setup(body: Node2D, world_map: WorldMap, start_city: City, speed: float) -> void:
+func setup(body: Node2D, world_map: WorldMap, clock: GameClock, start_city: City, speed_kmh: float) -> void:
 	_body = body
 	_world_map = world_map
-	_speed = speed
+	_clock = clock
+	_speed_kmh = speed_kmh
 	current_city = start_city
-	_body.position = start_city.position
-	_host_position = start_city.position
+	_snap_to_road()
+	_clock.ticked.connect(_walk)
 
 func is_moving() -> bool:
 	return next_city != null
@@ -62,7 +65,10 @@ func is_moving() -> bool:
 func get_heading() -> Vector2:
 	if not is_moving():
 		return Vector2.ZERO
-	return _body.position.direction_to(next_city.position)
+	return current_city.position.direction_to(next_city.position)
+
+func get_hours_to_next_city() -> float:
+	return (_get_road_length() - road_km) / _speed_kmh if is_moving() else 0.0
 
 func order_to(destination: City) -> void:
 	# Mid-road, plan from the city we're heading to so we never leave the road
@@ -77,23 +83,52 @@ func order_to(destination: City) -> void:
 			next_city = _route.pop_front()
 	elif not _route.is_empty() and _route[0] == current_city:
 		# The new route comes straight back down this road, so turn around now
+		road_km = _get_road_length() - road_km
 		current_city = next_city
 		next_city = _route.pop_front()
 
-func _physics_process(delta: float) -> void:
-	if is_multiplayer_authority():
-		_walk(delta)
-	else:
-		_body.position = _body.position.move_toward(_host_position, _speed * CATCH_UP_SPEED * delta)
+func save_state() -> Dictionary:
+	return {
+		"current_city": current_city_name,
+		"next_city": next_city_name,
+		"road_km": road_km,
+		"route": PackedStringArray(_route.map(func(city: City): return city.name)),
+	}
 
-func _walk(delta: float) -> void:
+func load_state(state: Dictionary) -> void:
+	current_city_name = state["current_city"]
+	next_city_name = state["next_city"]
+	road_km = state["road_km"]
+	_route.assign(Array(state["route"]).map(_world_map.get_city))
+	_snap_to_road()
+
+func _walk(hours: float) -> void:
 	if not is_moving() or is_blocked:
 		return
-	_body.position = _body.position.move_toward(next_city.position, _speed * delta)
-	if _body.position.is_equal_approx(next_city.position):
-		_reach_next_city()
+	road_km += _speed_kmh * hours
+	while is_moving() and road_km >= _get_road_length():
+		road_km -= _get_road_length()
+		current_city = next_city
+		next_city = null if _route.is_empty() else _route.pop_front()
+		arrived.emit(current_city)
+	if not is_moving():
+		road_km = 0.0
+	_body.position = _get_road_position()
 
-func _reach_next_city() -> void:
-	current_city = next_city
-	next_city = null if _route.is_empty() else _route.pop_front()
-	arrived.emit(current_city)
+func _physics_process(delta: float) -> void:
+	if not is_multiplayer_authority():
+		var pixels_per_second := _speed_kmh / _world_map.km_per_pixel * _clock.speed / 3600.0
+		_body.position = _body.position.move_toward(
+				_get_road_position(), pixels_per_second * CATCH_UP_SPEED * delta)
+
+func _get_road_length() -> float:
+	return _world_map.get_distance_km(current_city.position, next_city.position)
+
+func _get_road_position() -> Vector2:
+	if not is_moving():
+		return current_city.position
+	return current_city.position.lerp(next_city.position, road_km / _get_road_length())
+
+func _snap_to_road() -> void:
+	_body.position = _get_road_position()
+	_body.reset_physics_interpolation()
