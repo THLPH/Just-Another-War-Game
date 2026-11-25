@@ -1,61 +1,40 @@
 class_name WorldMap
 extends Node2D
-## The road network and who starts where. City and UnitPlacement children are part of the map.
+## The map being played: builds the cities, land and roads from its MapData.
+## The same on every machine, so everything can be found by ID.
 
-const ROAD_COLOR = Color(0.4, 0.4, 0.4)
-const ROAD_WIDTH = 3.0
+const SCENERY_COLOR = Color(0.45, 0.47, 0.45)
 
-## Every side on this map. Players take the first free one, the AI runs the rest.
-@export var teams: Array[Team] = []
-@export var km_per_pixel: float = 0.5
-## What every team begins with. Also decides which commodities this map uses.
-@export var starting_stock: Dictionary[Commodity, float] = {}
+@export var city_scene: PackedScene
+@export var land_layer: Node2D
+@export var city_layer: Node2D
 
+var data: MapData
+var teams: Array[Team] = []
 var cities: Array[City] = []
-var unit_placements: Array[UnitPlacement] = []
 
-# Point IDs in the graph are indexes into `cities`
-var _graph := AStar2D.new()
+var _teams_by_id: Dictionary[String, Team] = {}
+var _cities_by_id: Dictionary[String, City] = {}
 
 func _ready() -> void:
-	for child in get_children():
-		if child is City:
-			_graph.add_point(cities.size(), child.position)
-			cities.append(child)
-		elif child is UnitPlacement:
-			unit_placements.append(child)
+	data = Network.map_data
+	teams = data.teams
+	for team in teams:
+		_teams_by_id[team.id] = team
+	for city_data in data.cities:
+		_add_city(city_data)
+	for road in data.roads:
+		get_city(road.from_id).neighbors.append(get_city(road.to_id))
+		get_city(road.to_id).neighbors.append(get_city(road.from_id))
+	_add_land()
 
-	for city in cities:
-		for other in city.roads_to:
-			_graph.connect_points(cities.find(city), cities.find(other))
+## Null if there's no such city.
+func get_city(id: String) -> City:
+	return _cities_by_id.get(id)
 
-func _draw() -> void:
-	for city in cities:
-		for other in city.roads_to:
-			draw_line(city.position, other.position, ROAD_COLOR, ROAD_WIDTH)
-
-## Shortest route by road, including both ends. Empty if there's no way through.
-func find_route(from: City, to: City) -> Array[City]:
-	var route: Array[City] = []
-	for id in _graph.get_id_path(cities.find(from), cities.find(to)):
-		route.append(cities[id])
-	return route
-
-func get_route_km(route: Array[City]) -> float:
-	var length := 0.0
-	for i in range(1, route.size()):
-		length += get_distance_km(route[i - 1].position, route[i].position)
-	return length
-
-func get_distance_km(from: Vector2, to: Vector2) -> float:
-	return from.distance_to(to) * km_per_pixel
-
-## City by node name, or null.
-func get_city(city_name: String) -> City:
-	for city in cities:
-		if city.name == city_name:
-			return city
-	return null
+## Null if there's no such team, which is also how neutral is written down.
+func get_team(id: String) -> Team:
+	return _teams_by_id.get(id)
 
 ## City under a point, or null.
 func get_city_at(point: Vector2) -> City:
@@ -63,3 +42,38 @@ func get_city_at(point: Vector2) -> City:
 		if city.contains_point(point):
 			return city
 	return null
+
+func get_team_cities(team: Team) -> Array[City]:
+	return cities.filter(func(city: City): return city.owner_team == team)
+
+func get_capital(team: Team) -> City:
+	var homeland := cities.filter(func(city: City): return city.homeland_team == team)
+	for city in homeland:
+		if city.is_capital:
+			return city
+	return null if homeland.is_empty() else homeland[0]
+
+func get_distance_km(from: Vector2, to: Vector2) -> float:
+	return from.distance_to(to) * data.km_per_unit
+
+func get_bounds() -> Rect2:
+	var bounds := Rect2(cities[0].position, Vector2.ZERO)
+	for city in cities:
+		bounds = bounds.expand(city.position)
+	return bounds
+
+func _add_city(city_data: MapData.CityData) -> void:
+	var city: City = city_scene.instantiate()
+	city.setup(city_data, self)
+	city_layer.add_child(city)
+	cities.append(city)
+	_cities_by_id[city_data.id] = city
+
+func _add_land() -> void:
+	land_layer.add_child(Land.new(data.scenery, SCENERY_COLOR))
+	for team in teams:
+		var homeland := cities.filter(func(city: City): return city.homeland_team == team)
+		var regions := RegionBuilder.split(data.land[team], homeland)
+		for city in regions:
+			city.region = Land.new(regions[city], team.color)
+			land_layer.add_child(city.region)

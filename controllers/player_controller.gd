@@ -1,15 +1,20 @@
 class_name PlayerController
 extends Node2D
 ## Turns mouse input into selections and orders.
-## Left click selects units and cities (Shift adds/removes units), right click sends the
-## selected units to a city.
+## Left click selects a stack or a city (Shift adds or removes a stack), right click sends
+## the selected units to a city.
 
+signal selection_changed
 signal selected_city_changed
+
+const FOCUS_ZOOM = 0.8
 
 @export var world_map: WorldMap
 @export var roster: UnitRoster
 @export var seats: Seats
 @export var commands: Commands
+@export var unit_display: UnitDisplay
+@export var camera: MapCamera
 
 var selected_units: Array[Unit] = []
 var selected_city: City:
@@ -22,7 +27,8 @@ var selected_city: City:
 		selected_city_changed.emit()
 
 func _ready() -> void:
-	roster.unit_removed.connect(_deselect)
+	roster.unit_removed.connect(deselect)
+	seats.local_team_changed.connect(_focus_on_capital)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton and event.pressed):
@@ -33,48 +39,44 @@ func _unhandled_input(event: InputEvent) -> void:
 		MOUSE_BUTTON_RIGHT:
 			_order_selected_to(get_global_mouse_position())
 
-func _select_at(point: Vector2, add_to_selection: bool) -> void:
-	var unit := _get_own_unit_at(point)
-	if not add_to_selection:
-		_clear_selection()
-		selected_city = _get_city_for_click(point, unit)
-	if unit == null:
-		return
-	if unit in selected_units:
-		_deselect(unit)
-	else:
-		_select(unit)
+## Selects just these units.
+func select(units: Array[Unit]) -> void:
+	selected_units = units
+	selection_changed.emit()
 
-# Garrisons sit on top of their city, so clicking one shows the city too
-func _get_city_for_click(point: Vector2, unit: Unit) -> City:
-	if unit != null:
-		return null if unit.is_moving() else unit.get_current_city()
-	return world_map.get_city_at(point)
+func deselect(unit: Unit) -> void:
+	if unit in selected_units:
+		selected_units.erase(unit)
+		selection_changed.emit()
+
+func _select_at(point: Vector2, add_to_selection: bool) -> void:
+	var stack := unit_display.get_stack_at(point)
+	var is_own := not stack.is_empty() and stack[0].team == seats.local_team
+	if add_to_selection:
+		if is_own:
+			_toggle(stack)
+		return
+	selected_city = _get_city_for_click(point, stack)
+	var units: Array[Unit] = []
+	select(stack if is_own else units)
+
+func _toggle(stack: Array[Unit]) -> void:
+	var others := selected_units.filter(func(unit: Unit): return unit not in stack)
+	var was_selected := others.size() < selected_units.size()
+	select(others if was_selected else others + stack)
+
+# Garrisons belong to their city, so clicking one shows the city too
+func _get_city_for_click(point: Vector2, stack: Array[Unit]) -> City:
+	if stack.is_empty() or stack[0].is_moving():
+		return world_map.get_city_at(point)
+	return stack[0].get_current_city()
 
 func _order_selected_to(point: Vector2) -> void:
 	var city := world_map.get_city_at(point)
 	if city != null and not selected_units.is_empty():
 		commands.request_move(selected_units, city)
 
-func _select(unit: Unit) -> void:
-	selected_units.append(unit)
-	unit.counter.is_selected = true
-
-func _deselect(unit: Unit) -> void:
-	selected_units.erase(unit)
-	unit.counter.is_selected = false
-
-func _clear_selection() -> void:
-	for unit in selected_units.duplicate():
-		_deselect(unit)
-
-# Closest of our units under the mouse, or null
-func _get_own_unit_at(point: Vector2) -> Unit:
-	var closest: Unit = null
-	var closest_distance := INF
-	for unit in roster.get_team_units(seats.local_team):
-		var distance := point.distance_to(unit.counter.global_position)
-		if unit.counter.contains_point(point) and distance < closest_distance:
-			closest = unit
-			closest_distance = distance
-	return closest
+func _focus_on_capital() -> void:
+	var capital := world_map.get_capital(seats.local_team)
+	if capital != null:
+		camera.focus(capital.position, FOCUS_ZOOM)

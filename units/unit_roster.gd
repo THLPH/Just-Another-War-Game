@@ -6,14 +6,16 @@ extends Node2D
 signal unit_added(unit: Unit)
 signal unit_removed(unit: Unit)
 signal unit_arrived(unit: Unit, city: City) ## Host only
-signal parking_changed
 
 @export var world_map: WorldMap
+@export var routes: RoutePlanner
 @export var clock: GameClock
 @export var unit_scene: PackedScene
 @export var spawner: MultiplayerSpawner
 
 var units: Array[Unit] = []
+
+var _units_by_name: Dictionary[StringName, Unit] = {}
 
 func _ready() -> void:
 	spawner.spawn_function = _create_unit
@@ -21,7 +23,7 @@ func _ready() -> void:
 
 ## Host only, everyone else gets the unit automatically.
 func spawn(type: UnitType, team: Team, city: City) -> Unit:
-	var unit: Unit = spawner.spawn([type.resource_path, team.resource_path, city.name])
+	var unit: Unit = spawner.spawn([Catalog.get_id(type), team.id, city.name])
 	_register(unit)
 	return unit
 
@@ -30,23 +32,21 @@ func get_team_units(team: Team) -> Array[Unit]:
 
 ## Unit by node name (the same on every machine), or null.
 func get_unit(unit_name: String) -> Unit:
-	for unit in units:
-		if unit.name == unit_name:
-			return unit
-	return null
+	return _units_by_name.get(StringName(unit_name))
 
 # Runs on every machine for each new unit
 func _create_unit(data: Array) -> Unit:
 	var unit: Unit = unit_scene.instantiate()
-	unit.setup(load(data[0]), load(data[1]), world_map.get_city(data[2]), world_map, clock)
+	unit.setup(Catalog.get_unit_type(data[0]), world_map.get_team(data[1]), world_map.get_city(data[2]),
+			world_map, routes, clock)
 	return unit
 
 func _register(unit: Unit) -> void:
 	unit.arrived.connect(unit_arrived.emit)
-	unit.parking_changed.connect(parking_changed.emit)
 	unit.died.connect(_on_unit_died)
 	unit.tree_exiting.connect(_unregister.bind(unit)) # How other players see a unit die
 	units.append(unit)
+	_units_by_name[unit.name] = unit
 	unit_added.emit(unit)
 
 func _on_unit_died(unit: Unit) -> void:
@@ -56,4 +56,5 @@ func _on_unit_died(unit: Unit) -> void:
 func _unregister(unit: Unit) -> void:
 	if unit in units:
 		units.erase(unit)
+		_units_by_name.erase(unit.name)
 		unit_removed.emit(unit)

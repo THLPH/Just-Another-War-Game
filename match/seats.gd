@@ -1,6 +1,6 @@
 class_name Seats
 extends Node
-## Who's playing which team. A seat stays yours while you're offline: your nation holds
+## Who's playing which team. Newcomers pick a nation that no other player has. A seat stays yours while you're offline: your nation holds
 ## its ground until you're back. Only after a long absence does the AI step in.
 
 signal local_team_changed
@@ -40,14 +40,25 @@ func get_ai_teams() -> Array[Team]:
 func save_state() -> Dictionary:
 	var state := {}
 	for player_id in _team_by_player_id:
-		state[player_id] = _team_by_player_id[player_id].resource_path
+		state[player_id] = _team_by_player_id[player_id].id
 	return state
 
 func load_state(state: Dictionary) -> void:
 	for player_id in state:
-		var team: Team = load(state[player_id])
+		var team := world_map.get_team(state[player_id])
 		_team_by_player_id[player_id] = team
 		_away_since[team] = clock.hours
+
+func request_team(team: Team) -> void:
+	_receive_team_request.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, team.id)
+
+@rpc("any_peer", "call_local", "reliable")
+func _receive_team_request(team_id: String) -> void:
+	var peer := multiplayer.get_remote_sender_id()
+	var team := world_map.get_team(team_id)
+	if peer not in _team_by_peer and team != null and _is_ai_run(team):
+		_claim(Network.get_player_id(peer), team)
+		_seat_player(peer)
 
 func _is_ai_run(team: Team) -> bool:
 	if team not in _team_by_player_id.values():
@@ -57,14 +68,11 @@ func _is_ai_run(team: Team) -> bool:
 func _seat_player(peer: int) -> void:
 	var player_id := Network.get_player_id(peer)
 	if player_id not in _team_by_player_id:
-		var free_teams := get_ai_teams()
-		if free_teams.is_empty():
-			return # Full, so they can watch
-		_claim(player_id, free_teams[0])
+		return # They can watch until they pick a nation
 	var team := _team_by_player_id[player_id]
 	_team_by_peer[peer] = team
 	_away_since.erase(team)
-	_set_local_team.rpc_id(peer, team.resource_path)
+	_set_local_team.rpc_id(peer, team.id)
 
 func _claim(player_id: String, team: Team) -> void:
 	var previous_owner = _team_by_player_id.find_key(team)
@@ -81,6 +89,6 @@ func _on_player_left(peer: int) -> void:
 		clock.speed = mini(clock.speed, GameClock.NORMAL_SPEED)
 
 @rpc("authority", "call_local", "reliable")
-func _set_local_team(team_path: String) -> void:
-	local_team = load(team_path)
+func _set_local_team(team_id: String) -> void:
+	local_team = world_map.get_team(team_id)
 	local_team_changed.emit()

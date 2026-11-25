@@ -5,7 +5,6 @@ extends Node2D
 
 signal arrived(unit: Unit, city: City) ## Host only
 signal died(unit: Unit) ## Host only
-signal parking_changed ## Left a city or stopped in one
 
 @export var health: Health
 @export var movement: UnitMovement
@@ -15,17 +14,14 @@ var type: UnitType
 var team: Team
 
 ## Has to run before the unit enters the tree, that's when the host's values come in.
-func setup(unit_type: UnitType, unit_team: Team, start_city: City, world_map: WorldMap, clock: GameClock) -> void:
+func setup(unit_type: UnitType, unit_team: Team, start_city: City, world_map: WorldMap, routes: RoutePlanner, clock: GameClock) -> void:
 	type = unit_type
 	team = unit_team
-	movement.parking_changed.connect(parking_changed.emit)
 	movement.arrived.connect(func(city: City): arrived.emit(self, city))
-	health.changed.connect(func(): counter.health_fraction = health.get_fraction())
 	health.died.connect(func(): died.emit(self))
 
-	counter.color = team.unit_color
 	health.setup(type.max_health)
-	movement.setup(self, world_map, clock, start_city, type.speed_kmh)
+	movement.setup(self, world_map, routes, clock, start_city)
 
 func order_move_to(city: City) -> void:
 	movement.order_to(city)
@@ -36,17 +32,14 @@ func is_moving() -> bool:
 func get_current_city() -> City:
 	return movement.current_city
 
-func is_enemy_of(other: Unit) -> bool:
-	return team != other.team
-
 ## Parked in a city our team owns.
 func is_garrisoned() -> bool:
 	return not is_moving() and get_current_city().owner_team == team
 
 func save_state() -> Dictionary:
 	return {
-		"type": type.resource_path,
-		"team": team.resource_path,
+		"type": Catalog.get_id(type),
+		"team": team.id,
 		"health": health.current,
 		"movement": movement.save_state(),
 	}

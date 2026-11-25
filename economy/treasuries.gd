@@ -18,7 +18,7 @@ var _stocks: Dictionary[Team, Dictionary] = {}
 
 func _ready() -> void:
 	for team in world_map.teams:
-		_stocks[team] = world_map.starting_stock.duplicate()
+		_stocks[team] = world_map.data.starting_stock.duplicate()
 	var timer := Timer.new()
 	timer.wait_time = REPORT_INTERVAL
 	timer.autostart = true
@@ -28,6 +28,10 @@ func _ready() -> void:
 ## Host only.
 func add(team: Team, commodity: Commodity, amount: float) -> void:
 	_stocks[team][commodity] = _stocks[team].get(commodity, 0.0) + amount
+
+## Host only. Never drops below zero.
+func remove(team: Team, commodity: Commodity, amount: float) -> void:
+	_stocks[team][commodity] = maxf(_stocks[team].get(commodity, 0.0) - amount, 0.0)
 
 ## Host only. Takes nothing and returns false if the team can't afford it.
 func try_spend(team: Team, cost: Dictionary[Commodity, float]) -> bool:
@@ -43,12 +47,12 @@ func can_local_afford(cost: Dictionary[Commodity, float]) -> bool:
 func save_state() -> Dictionary:
 	var state := {}
 	for team in _stocks:
-		state[team.resource_path] = _pack(_stocks[team])
+		state[team.id] = Catalog.from_amounts(_stocks[team])
 	return state
 
 func load_state(state: Dictionary) -> void:
-	for team_path in state:
-		_stocks[load(team_path) as Team] = _unpack(state[team_path])
+	for team_id in state:
+		_stocks[world_map.get_team(team_id)] = Catalog.to_amounts(state[team_id])
 
 func _covers(stock: Dictionary, cost: Dictionary[Commodity, float]) -> bool:
 	return cost.keys().all(func(commodity: Commodity): return stock.get(commodity, 0.0) >= cost[commodity])
@@ -56,22 +60,9 @@ func _covers(stock: Dictionary, cost: Dictionary[Commodity, float]) -> bool:
 func _report() -> void:
 	if multiplayer.is_server():
 		for player in seats.get_online_players():
-			_set_local_stock.rpc_id(player, _pack(_stocks[seats.get_player_team(player)]))
+			_set_local_stock.rpc_id(player, Catalog.from_amounts(_stocks[seats.get_player_team(player)]))
 
 @rpc("authority", "call_local", "reliable")
-func _set_local_stock(packed: Dictionary) -> void:
-	local_stock = _unpack(packed)
+func _set_local_stock(by_id: Dictionary) -> void:
+	local_stock = Catalog.to_amounts(by_id)
 	local_changed.emit()
-
-# Resources can't travel over the network or into a save, so their paths go instead
-func _pack(stock: Dictionary) -> Dictionary:
-	var packed := {}
-	for commodity in stock:
-		packed[commodity.resource_path] = stock[commodity]
-	return packed
-
-func _unpack(packed: Dictionary) -> Dictionary[Commodity, float]:
-	var stock: Dictionary[Commodity, float] = {}
-	for path in packed:
-		stock[load(path) as Commodity] = packed[path]
-	return stock

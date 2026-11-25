@@ -1,22 +1,32 @@
 extends PanelContainer
-## Shows the selected city, and lets its owner build units there.
+## Shows the selected city and what the player can do there: build, declare war, or pick
+## its nation to play.
 
 @export var controller: PlayerController
 @export var seats: Seats
 @export var treasuries: Treasuries
 @export var commands: Commands
+@export var diplomacy: Diplomacy
 @export var clock: GameClock
 @export var name_label: Label
 @export var info_label: Label
 @export var build_box: VBoxContainer
 @export var queue_label: Label
+@export var play_button: Button
+@export var war_button: Button
 
 var _build_buttons: Dictionary[UnitType, Button] = {}
 
 func _ready() -> void:
-	controller.selected_city_changed.connect(_update)
+	controller.selected_city_changed.connect(_on_selected_city_changed)
 	seats.local_team_changed.connect(_make_build_buttons)
+	play_button.pressed.connect(func(): seats.request_team(controller.selected_city.owner_team))
+	war_button.pressed.connect(func(): commands.request_war(controller.selected_city.owner_team))
 	_make_build_buttons()
+
+func _on_selected_city_changed() -> void:
+	_update()
+	offset_top = offset_bottom # Shrink back to fit
 
 # The clock and the treasury keep moving, so just keep it fresh while it's open
 func _process(_delta: float) -> void:
@@ -56,9 +66,18 @@ func _update() -> void:
 	for type in _build_buttons:
 		_build_buttons[type].disabled = not treasuries.can_local_afford(type.cost)
 
-	queue_label.visible = city.owner_team == seats.local_team and not city.production.queue.is_empty()
+	_update_nation_buttons(city.owner_team)
+	queue_label.visible = seats.local_team != null and city.owner_team == seats.local_team and not city.production.queue.is_empty()
 	if queue_label.visible:
 		queue_label.text = _describe_queue(city.production)
+
+func _update_nation_buttons(team: Team) -> void:
+	play_button.visible = seats.local_team == null and team != null
+	war_button.visible = seats.local_team != null and team != null and team != seats.local_team \
+			and not diplomacy.is_at_war(seats.local_team, team)
+	if team != null:
+		play_button.text = "Play as %s" % team.display_name
+		war_button.text = "Declare war on %s" % team.display_name
 
 func _describe(city: City) -> String:
 	var lines := PackedStringArray()
@@ -68,7 +87,9 @@ func _describe(city: City) -> String:
 		lines.append("Occupied by %s: %d%% output, can't build units" % [
 				city.owner_team.display_name, City.OCCUPIED_OUTPUT * 100])
 	else:
-		lines.append("%s homeland" % city.owner_team.display_name)
+		lines.append(city.owner_team.display_name)
+	if diplomacy.is_at_war(seats.local_team, city.owner_team):
+		lines.append("At war with you")
 	for commodity in city.output_per_day:
 		lines.append("%s: %d/day" % [commodity.display_name, city.get_income_per_day(commodity)])
 	return "\n".join(lines)

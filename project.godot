@@ -26,11 +26,15 @@ window/size/viewport_height=1080
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[gui]
+
+theme/custom="res://ui/theme.tres"
+
 [physics]
 
-common/physics_interpolation=true
 3d/physics_engine="Jolt Physics"
 
 [rendering]
 
+environment/defaults/default_clear_color=Color(0.16, 0.24, 0.34, 1)
 rendering_device/driver.windows="d3d12"

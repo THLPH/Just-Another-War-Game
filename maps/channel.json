@@ -1,0 +1,18 @@
+{
+	"format": 1,
+	"name": "Channel (tiny)",
+	"km_per_unit": 0.5,
+	"cities_to_win": 1.0,
+	"starting_stock": {"money": 2000, "manpower": 1000},
+	"nations": [
+		{"id": "blue", "name": "Blue", "color": "#3d6fe0", "land": [[200, 220, 420, 180, 470, 330, 380, 420, 180, 390]]},
+		{"id": "red", "name": "Red", "color": "#d84a4a", "land": [[690, 260, 900, 230, 960, 420, 800, 470, 700, 430]]}
+	],
+	"scenery": [[500, 370, 600, 360, 610, 440, 510, 450]],
+	"cities": [
+		{"id": "london", "name": "London", "nation": "blue", "x": 300, "y": 300, "capital": true, "output": {"money": 1500, "manpower": 600}, "units": {"infantry": 2}},
+		{"id": "dover", "name": "Dover", "x": 550, "y": 400, "output": {"money": 800, "manpower": 300}},
+		{"id": "paris", "name": "Paris", "nation": "red", "x": 800, "y": 350, "capital": true, "output": {"money": 1500, "manpower": 600}, "units": {"infantry": 2}}
+	],
+	"roads": [["london", "dover", "ferry"], ["dover", "paris"]]
+}

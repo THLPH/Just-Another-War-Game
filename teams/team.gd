@@ -1,11 +1,9 @@
 class_name Team
-extends Resource
-## One side in the war, run by a person or the AI. Make a new .tres from this to add
-## a faction, then list it in a map's `teams`.
-## Teams are compared by reference, so always use the shared .tres files.
+extends RefCounted
+## One nation in the war, run by a person or the AI. Comes from the map.
 
-@export var display_name: String = ""
-@export var city_color: Color = Color.WHITE
-@export var unit_color: Color = Color.WHITE
+var id: String
+var display_name: String
+var color: Color
 ## What this team can build.
-@export var unit_types: Array[UnitType] = []
+var unit_types: Array[UnitType] = []

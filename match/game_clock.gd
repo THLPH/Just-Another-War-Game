@@ -5,10 +5,14 @@ extends Node
 
 ## Host only, so anything driven by it only runs on the host.
 signal ticked(hours: float)
+## Same thing on everyone's machine, for keeping what's on screen moving between updates.
+signal advanced(hours: float)
 signal speed_changed
 
 const PAUSED = 0
 const NORMAL_SPEED = 1
+## Seconds between ticks. Things move so slowly that more often would be wasted work.
+const TICK_INTERVAL = 0.1
 const SPEEDS: Array[int] = [PAUSED, NORMAL_SPEED, 2, 4, 8, 16, 24]
 ## An hour per second, for trying things out. Only there when running from the editor.
 const TEST_SPEED = 3600
@@ -20,6 +24,8 @@ var speed: int = NORMAL_SPEED:
 		if speed != value:
 			speed = value
 			speed_changed.emit()
+
+var _until_tick: float = TICK_INTERVAL
 
 static func get_available_speeds() -> Array[int]:
 	var speeds := SPEEDS.duplicate()
@@ -43,7 +49,15 @@ func load_state(state: Dictionary) -> void:
 	speed = state["speed"]
 
 func _physics_process(delta: float) -> void:
-	var passed := delta * speed / 3600.0
+	_until_tick -= delta
+	if _until_tick > 0.0:
+		return
+	_until_tick += TICK_INTERVAL
+	if speed != PAUSED:
+		_advance(TICK_INTERVAL * speed / 3600.0)
+
+func _advance(passed: float) -> void:
 	hours += passed # Players' clocks run along too, the host just corrects them
-	if passed > 0.0 and multiplayer.is_server():
+	advanced.emit(passed)
+	if multiplayer.is_server():
 		ticked.emit(passed)

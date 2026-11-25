@@ -1,0 +1,64 @@
+class_name UnitDisplay
+extends Node
+## Shows units that stand or march together as one counter, bordered by whose side they're on.
+
+const REFRESH_INTERVAL = 0.2
+const PARKED_OFFSET = Vector2(0, -24) ## Above the city, so both can be clicked
+const SAME_STACK_KM = 5.0
+const OWN_COLOR = Color(0.35, 1.0, 0.4)
+const ENEMY_COLOR = Color(1.0, 0.2, 0.2)
+const OTHER_COLOR = Color.BLACK
+
+@export var roster: UnitRoster
+@export var seats: Seats
+@export var diplomacy: Diplomacy
+@export var controller: PlayerController
+
+var _stacks: Array = [] # Each an Array of units, the first one carries the counter
+var _until_refresh: float = 0.0
+
+func _ready() -> void:
+	controller.selection_changed.connect(refresh)
+
+func _process(delta: float) -> void:
+	_until_refresh -= delta
+	if _until_refresh <= 0.0:
+		_until_refresh = REFRESH_INTERVAL
+		refresh()
+
+func refresh() -> void:
+	var stacks := {}
+	for unit in roster.units:
+		stacks.get_or_add(_get_stack_key(unit), []).append(unit)
+	_stacks = stacks.values()
+	for stack in _stacks:
+		_show_stack(stack)
+
+## Units under a point, or empty.
+func get_stack_at(point: Vector2) -> Array[Unit]:
+	var units: Array[Unit] = []
+	for stack in _stacks:
+		# Units can die between refreshes
+		if is_instance_valid(stack[0]) and stack[0].counter.contains_point(point):
+			units.assign(stack.filter(func(unit: Variant): return is_instance_valid(unit)))
+			return units
+	return units
+
+func _get_stack_key(unit: Unit) -> Array:
+	return [unit.team, unit.movement.current_city, unit.movement.next_city,
+			roundi(unit.movement.road_km / SAME_STACK_KM)]
+
+func _show_stack(stack: Array) -> void:
+	var first: Unit = stack[0]
+	var health := 0.0
+	for unit: Unit in stack:
+		health += unit.health.get_fraction()
+		unit.counter.visible = unit == first
+	first.counter.position = Vector2.ZERO if first.is_moving() else PARKED_OFFSET
+	first.counter.show_stack(first.team.color.lightened(0.25), _get_border_color(first.team), stack.size(),
+			health / stack.size(), stack.any(func(unit: Unit): return unit in controller.selected_units))
+
+func _get_border_color(team: Team) -> Color:
+	if team == seats.local_team:
+		return OWN_COLOR
+	return ENEMY_COLOR if diplomacy.is_at_war(team, seats.local_team) else OTHER_COLOR

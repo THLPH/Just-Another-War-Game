@@ -11,6 +11,7 @@ const SAVE_INTERVAL = 60.0
 @export var seats: Seats
 @export var clock: GameClock
 @export var result: MatchResult
+@export var diplomacy: Diplomacy
 
 var _path: String
 
@@ -34,12 +35,14 @@ func save_war() -> void:
 	for city in world_map.cities:
 		cities[String(city.name)] = city.save_state()
 	var error := SaveFiles.write(_path, {
+		"map": world_map.data.text,
 		"clock": clock.save_state(),
 		"cities": cities,
 		"units": roster.units.map(func(unit: Unit): return unit.save_state()),
 		"treasuries": treasuries.save_state(),
 		"seats": seats.save_state(),
-		"winner": result.winner_path,
+		"wars": diplomacy.wars,
+		"winner": result.winner_id,
 	})
 	if error != OK:
 		push_error("Couldn't save the war: %s" % error_string(error))
@@ -47,12 +50,13 @@ func save_war() -> void:
 func load_war(path: String) -> void:
 	var state := SaveFiles.read(path)
 	clock.load_state(state["clock"])
+	diplomacy.wars = state["wars"]
 	for city in world_map.cities:
-		if state["cities"].has(String(city.name)):
-			city.load_state(state["cities"][String(city.name)])
+		city.load_state(state["cities"][String(city.name)])
 	for unit_state in state["units"]:
 		var city := world_map.get_city(unit_state["movement"]["current_city"])
-		roster.spawn(load(unit_state["type"]), load(unit_state["team"]), city).load_state(unit_state)
+		var type := Catalog.get_unit_type(unit_state["type"])
+		roster.spawn(type, world_map.get_team(unit_state["team"]), city).load_state(unit_state)
 	treasuries.load_state(state["treasuries"])
 	seats.load_state(state["seats"])
-	result.winner_path = state["winner"]
+	result.winner_id = state["winner"]

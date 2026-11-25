@@ -4,7 +4,7 @@ class_name SaveFiles
 const FOLDER = "user://saves"
 const EXTENSION = "war"
 ## Bump this when old saves can't be loaded anymore.
-const FORMAT_VERSION = 1
+const FORMAT_VERSION = 2
 
 static func make_new_path() -> String:
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
@@ -24,7 +24,7 @@ static func write(path: String, state: Dictionary) -> Error:
 	DirAccess.make_dir_recursive_absolute(FOLDER)
 	# Write next to the old save first, so a crash halfway can't ruin it
 	var temporary_path := path + ".tmp"
-	var file := FileAccess.open(temporary_path, FileAccess.WRITE)
+	var file := FileAccess.open_compressed(temporary_path, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if file == null:
 		return FileAccess.get_open_error()
 	file.store_var({"version": FORMAT_VERSION, "state": state})
@@ -36,7 +36,7 @@ static func write(path: String, state: Dictionary) -> Error:
 
 ## Empty if the save is broken or from an incompatible version.
 static func read(path: String) -> Dictionary:
-	var file := FileAccess.open(path, FileAccess.READ)
+	var file := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
 	if file == null:
 		return {}
 	var content = file.get_var()

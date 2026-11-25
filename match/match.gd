@@ -17,8 +17,8 @@ func _ready() -> void:
 	Network.notify_match_loaded()
 
 func _start_new_war() -> void:
-	for placement in world_map.unit_placements:
-		for i in placement.count:
-			roster.spawn(placement.type, placement.team, placement.city)
-	if Network.is_dedicated:
-		clock.speed = GameClock.PAUSED # Until the first player is here and ready
+	clock.speed = GameClock.PAUSED # Time to look around and pick a nation
+	for city_data in world_map.data.cities:
+		for type in city_data.units:
+			for i in city_data.units[type]:
+				roster.spawn(type, city_data.team, world_map.get_city(city_data.id))

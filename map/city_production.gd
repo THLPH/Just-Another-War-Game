@@ -9,11 +9,11 @@ var queue: Array[UnitType] = []
 var ready_at: float = 0.0
 
 ## Sent over the network in place of `queue`.
-var queue_paths: PackedStringArray:
+var queue_ids: PackedStringArray:
 	get:
-		return PackedStringArray(queue.map(func(type: UnitType): return type.resource_path))
+		return PackedStringArray(queue.map(func(type: UnitType): return Catalog.get_id(type)))
 	set(value):
-		queue.assign(Array(value).map(func(path: String): return load(path)))
+		queue.assign(Array(value).map(Catalog.get_unit_type))
 		changed.emit()
 
 func enqueue(type: UnitType, now: float) -> void:
@@ -37,8 +37,8 @@ func clear() -> void:
 	changed.emit()
 
 func save_state() -> Dictionary:
-	return {"queue": queue_paths, "ready_at": ready_at}
+	return {"queue": queue_ids, "ready_at": ready_at}
 
 func load_state(state: Dictionary) -> void:
 	ready_at = state["ready_at"]
-	queue_paths = state["queue"]
+	queue_ids = state["queue"]

@@ -4,49 +4,85 @@ extends Node2D
 
 signal owner_changed(city: City)
 
-const RADIUS = 16.0
-const CLICK_RADIUS = 20.0
+const RADIUS = 6.0
+const CAPITAL_RADIUS = 8.0
+const CLICK_RADIUS = 13.0
 const NEUTRAL_COLOR = Color.GRAY
+const NAME_SIZE = 13
 ## Share of its normal output a city gives to anyone but its homeland.
 const OCCUPIED_OUTPUT = 0.25
 
-@export var display_name: String = ""
-## Leave empty for a neutral city. Whoever starts with a city has it as homeland.
-@export var owner_team: Team:
+@export var production: CityProduction
+
+var display_name: String
+var is_capital: bool
+var population: int
+var output_per_day: Dictionary[Commodity, float] = {}
+var neighbors: Array[City] = []
+## Whoever has it when the war starts, or null for a neutral city.
+var homeland_team: Team
+## The land around it, or null.
+var region: Land
+
+var owner_team: Team:
 	set(value):
 		if owner_team == value:
 			return
 		owner_team = value
+		if region != null:
+			region.color = _get_color()
 		queue_redraw()
 		owner_changed.emit(self)
-## Roads go both ways, so each one only needs to be listed on one of its cities.
-@export var roads_to: Array[City] = []
-@export var output_per_day: Dictionary[Commodity, float] = {}
-@export var production: CityProduction
-
-var homeland_team: Team
 var is_selected: bool = false:
 	set(value):
 		is_selected = value
 		queue_redraw()
+var is_name_shown: bool = true:
+	set(value):
+		if is_name_shown != value:
+			is_name_shown = value
+			queue_redraw()
 
 ## Sent over the network in place of `owner_team`. Empty for neutral.
-var owner_team_path: String:
+var owner_id: String:
 	get:
-		return owner_team.resource_path if owner_team else ""
+		return owner_team.id if owner_team else ""
 	set(value):
-		owner_team = null if value.is_empty() else load(value) as Team
+		owner_team = _world_map.get_team(value)
 
-func _ready() -> void:
-	homeland_team = owner_team
+var _world_map: WorldMap
+
+func setup(data: MapData.CityData, world_map: WorldMap) -> void:
+	_world_map = world_map
+	name = data.id
+	position = data.position
+	display_name = data.display_name
+	is_capital = data.is_capital
+	population = data.population
+	output_per_day = data.output_per_day
+	homeland_team = data.team
+	owner_team = data.team
 
 func _draw() -> void:
-	draw_circle(Vector2.ZERO, RADIUS, owner_team.city_color if owner_team else NEUTRAL_COLOR)
+	var radius := CAPITAL_RADIUS if is_capital else RADIUS
+	draw_circle(Vector2.ZERO, radius + 2.0, Color.WHITE if is_selected else Color.BLACK)
+	draw_circle(Vector2.ZERO, radius, _get_color().lightened(0.3))
+	if is_capital:
+		draw_circle(Vector2.ZERO, 3.0, Color.BLACK)
 	if is_selected:
-		draw_arc(Vector2.ZERO, RADIUS + 5.0, 0.0, TAU, 48, Color.WHITE, 2.0, true)
+		draw_arc(Vector2.ZERO, radius + 6.0, 0.0, TAU, 32, Color.WHITE, 2.0, true)
+	if is_name_shown or is_selected:
+		_draw_name(radius)
+
+func _draw_name(radius: float) -> void:
+	var font := ThemeDB.fallback_font
+	var width := font.get_string_size(display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE).x
+	var corner := Vector2(-width / 2.0, radius + 4.0 + NAME_SIZE)
+	draw_string_outline(font, corner, display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE, 4, Color(0, 0, 0, 0.7))
+	draw_string(font, corner, display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE)
 
 func contains_point(point: Vector2) -> bool:
-	return global_position.distance_to(point) <= CLICK_RADIUS
+	return to_local(point).length() <= CLICK_RADIUS
 
 func is_occupied() -> bool:
 	return owner_team != homeland_team
@@ -60,8 +96,11 @@ func get_income_per_day(commodity: Commodity) -> float:
 	return output * OCCUPIED_OUTPUT if is_occupied() else output
 
 func save_state() -> Dictionary:
-	return {"owner": owner_team_path, "production": production.save_state()}
+	return {"owner": owner_id, "production": production.save_state()}
 
 func load_state(state: Dictionary) -> void:
-	owner_team_path = state["owner"]
+	owner_id = state["owner"]
 	production.load_state(state["production"])
+
+func _get_color() -> Color:
+	return owner_team.color if owner_team else NEUTRAL_COLOR

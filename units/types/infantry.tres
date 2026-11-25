@@ -17,3 +17,7 @@ ExtResource("3"): 1000.0,
 ExtResource("4"): 500.0
 })
 build_hours = 8.0
+upkeep_per_day = Dictionary[ExtResource("2"), float]({
+ExtResource("3"): 80.0,
+ExtResource("4"): 40.0
+})

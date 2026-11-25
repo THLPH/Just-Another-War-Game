@@ -4,6 +4,8 @@ extends Node
 
 signal decided
 
+@export var world_map: WorldMap
+
 var winner: Team:
 	set(value):
 		if winner != value:
@@ -11,8 +13,8 @@ var winner: Team:
 			decided.emit()
 
 ## Sent over the network in place of `winner`.
-var winner_path: String:
+var winner_id: String:
 	get:
-		return winner.resource_path if winner else ""
+		return winner.id if winner else ""
 	set(value):
-		winner = null if value.is_empty() else load(value) as Team
+		winner = world_map.get_team(value)

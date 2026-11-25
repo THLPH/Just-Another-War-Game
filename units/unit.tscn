@@ -15,7 +15,10 @@ properties/1/replication_mode = 2
 properties/2/path = NodePath("Movement:next_city_name")
 properties/2/spawn = true
 properties/2/replication_mode = 2
-properties/3/path = NodePath("Movement:synced_road_km")
+properties/3/path = NodePath("Movement:is_blocked")
+properties/3/spawn = true
+properties/3/replication_mode = 2
+properties/4/path = NodePath("Movement:synced_road_km")
 properties/3/spawn = true
 properties/3/replication_mode = 2
 
@@ -35,5 +38,5 @@ script = ExtResource("3")
 script = ExtResource("4")
 
 [node name="Synchronizer" type="MultiplayerSynchronizer" parent="."]
-delta_interval = 0.1
+delta_interval = 0.5
 replication_config = SubResource("Replication")
