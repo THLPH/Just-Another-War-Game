@@ -16,7 +16,7 @@ func request_move(units: Array[Unit], city: City) -> void:
 	_receive_move.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, unit_names, city.name)
 
 func request_build(city: City, type: UnitType) -> void:
-	_receive_build.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, city.name, Catalog.get_id(type))
+	_receive_build.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, city.name, type.id)
 
 func request_war(on_team: Team) -> void:
 	_receive_war.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, on_team.id)
@@ -33,7 +33,7 @@ func _receive_move(unit_names: PackedStringArray, city_name: String) -> void:
 func _receive_build(city_name: String, type_id: String) -> void:
 	var team := _get_sender_team()
 	if team != null:
-		build(team, world_map.get_city(city_name), Catalog.get_unit_type(type_id))
+		build(team, world_map.get_city(city_name), world_map.unit_set.get_type(type_id))
 
 @rpc("any_peer", "call_local", "reliable")
 func _receive_war(on_team_id: String) -> void:

@@ -23,7 +23,7 @@ func _ready() -> void:
 
 ## Host only, everyone else gets the unit automatically.
 func spawn(type: UnitType, team: Team, city: City) -> Unit:
-	var unit: Unit = spawner.spawn([Catalog.get_id(type), team.id, city.name])
+	var unit: Unit = spawner.spawn([type.id, team.id, city.name])
 	_register(unit)
 	return unit
 
@@ -37,7 +37,7 @@ func get_unit(unit_name: String) -> Unit:
 # Runs on every machine for each new unit
 func _create_unit(data: Array) -> Unit:
 	var unit: Unit = unit_scene.instantiate()
-	unit.setup(Catalog.get_unit_type(data[0]), world_map.get_team(data[1]), world_map.get_city(data[2]),
+	unit.setup(world_map.unit_set.get_type(data[0]), world_map.get_team(data[1]), world_map.get_city(data[2]),
 			world_map, routes, clock)
 	return unit
 

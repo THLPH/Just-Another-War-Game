@@ -1,15 +1,32 @@
 class_name UnitType
-extends Resource
-## Stats for a kind of unit. Put a new .tres made from this in units/types/ to add tanks,
-## artillery, etc. Every nation can build it, unless its map says otherwise.
+extends RefCounted
+## Stats for a kind of unit. Comes from a unit set, see unit_sets/README.md.
 
-@export var display_name: String = ""
-@export var max_health: float = 100.0
-@export var damage_per_hour: float = 10.0
-## How close an enemy has to be to fight.
-@export var attack_range_km: float = 25.0
-@export var speed_kmh: float = 30.0
-@export var cost: Dictionary[Commodity, float] = {}
-@export var build_hours: float = 8.0
+var id: String
+var display_name: String
+## A letter or two for its counter on the map.
+var symbol: String
+var max_health: float
+## What it counts as when someone shoots at it, like "soft" or "armored".
+var target_class: String
+var damage_per_hour: Dictionary[String, float] = {} ## By the target's class
+var attack_range_km: float
+var speed_kmh: float
+var cost: Dictionary[Commodity, float] = {}
+var build_hours: float
 ## What it takes to keep one in the field.
-@export var upkeep_per_day: Dictionary[Commodity, float] = {}
+var upkeep_per_day: Dictionary[Commodity, float] = {}
+
+## Aircraft fly sorties from a city instead of marching. The rest is only for them.
+var flies: bool = false
+var grounded_class: String ## What it counts as while parked
+var flight_radius_km: float
+var hours_on_station: float
+var rearm_hours: float
+
+## Rough worth, for comparing losses.
+func get_price() -> float:
+	var price := 0.0
+	for commodity in cost:
+		price += cost[commodity]
+	return price

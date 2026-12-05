@@ -8,9 +8,10 @@ If something's wrong with it, the menu tells you what. Friends don't need the fi
 - **starting_stock**, **output**: names of files in `economy/commodities/`. Output is per day.
 - **nations**: `id` is what cities refer to, `color` is a hex color.
   - `land` (optional): outlines as `[x, y, x, y, ...]`. The game splits them between the nation's cities.
-  - `unit_types` (optional): what it can build, names of files in `units/types/`. Leave out for everything.
+  - `unit_types` (optional): the only unit IDs it can build. Leave out for everything.
 - **cities**: `id` can only have a-z, 0-9 and `_`. Leave out `nation` for a neutral city.
-  - `units`: what's there at the start, names of files in `units/types/`.
+  - `units` (optional): what's there at the start, by IDs from the unit set, like `{"infantry": 2}`. Leave it out for
+    the set's usual garrison, which is best if the map should work with any set.
 - **roads**: pairs of city IDs. They go both ways. Add `"ferry"` to draw one as a sea route.
 - **scenery** (optional): outlines of land nobody owns.
 

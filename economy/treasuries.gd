@@ -47,12 +47,12 @@ func can_local_afford(cost: Dictionary[Commodity, float]) -> bool:
 func save_state() -> Dictionary:
 	var state := {}
 	for team in _stocks:
-		state[team.id] = Catalog.from_amounts(_stocks[team])
+		state[team.id] = Commodity.from_amounts(_stocks[team])
 	return state
 
 func load_state(state: Dictionary) -> void:
 	for team_id in state:
-		_stocks[world_map.get_team(team_id)] = Catalog.to_amounts(state[team_id])
+		_stocks[world_map.get_team(team_id)] = Commodity.to_amounts(state[team_id])
 
 func _covers(stock: Dictionary, cost: Dictionary[Commodity, float]) -> bool:
 	return cost.keys().all(func(commodity: Commodity): return stock.get(commodity, 0.0) >= cost[commodity])
@@ -60,9 +60,9 @@ func _covers(stock: Dictionary, cost: Dictionary[Commodity, float]) -> bool:
 func _report() -> void:
 	if multiplayer.is_server():
 		for player in seats.get_online_players():
-			_set_local_stock.rpc_id(player, Catalog.from_amounts(_stocks[seats.get_player_team(player)]))
+			_set_local_stock.rpc_id(player, Commodity.from_amounts(_stocks[seats.get_player_team(player)]))
 
 @rpc("authority", "call_local", "reliable")
 func _set_local_stock(by_id: Dictionary) -> void:
-	local_stock = Catalog.to_amounts(by_id)
+	local_stock = Commodity.to_amounts(by_id)
 	local_changed.emit()

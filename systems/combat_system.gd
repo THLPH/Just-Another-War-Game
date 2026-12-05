@@ -1,6 +1,6 @@
 class_name CombatSystem
 extends Node
-## Makes units at war fight when they're in range. See CombatRules for how hard they hit.
+## Makes units at war fight when they're in range. See CombatRules for how that works out.
 
 @export var world_map: WorldMap
 @export var roster: UnitRoster
@@ -21,10 +21,10 @@ func _on_clock_ticked(hours: float) -> void:
 	for unit in roster.units:
 		var enemies := _get_enemies_in_range(unit)
 		unit.movement.is_blocked = _is_way_blocked(unit, enemies)
-		if not enemies.is_empty():
-			var target := _get_closest(unit, enemies)
-			damage[target] = damage.get(target, 0.0) \
-					+ CombatRules.get_damage_per_hour(unit.type, target.type, target.is_garrisoned()) * hours
+		var target := _pick_target(unit, enemies) if unit.can_fight() else null
+		unit.movement.is_engaged = target != null
+		if target != null:
+			damage[target] = damage.get(target, 0.0) + _get_damage_per_hour(unit, target) * hours
 
 	for unit in damage:
 		unit.health.take_damage(damage[unit])
@@ -48,22 +48,30 @@ func _get_enemies_in_range(unit: Unit) -> Array[Unit]:
 		for y in range(square.y - 1, square.y + 2):
 			for other: Unit in _grid.get(Vector2i(x, y), []):
 				if other.team != unit.team and diplomacy.is_at_war(unit.team, other.team) \
-						and _get_distance_km(unit, other) <= unit.type.attack_range_km:
+						and world_map.get_distance_km(unit.position, other.position) <= unit.type.attack_range_km:
 					enemies.append(other)
 	return enemies
 
-# Only enemies ahead stop a unit, so it can always retreat the way it came
+# Only enemies on the ground ahead stop a unit, so it can always retreat the way it came
 func _is_way_blocked(unit: Unit, enemies: Array[Unit]) -> bool:
+	if unit.type.flies:
+		return false
 	var heading := unit.movement.get_heading()
 	return enemies.any(func(enemy: Unit):
-		return heading.dot(enemy.position - unit.position) > 0.0)
+		return not enemy.movement.is_airborne() and heading.dot(enemy.position - unit.position) > 0.0)
 
-func _get_closest(unit: Unit, others: Array[Unit]) -> Unit:
-	var closest := others[0]
-	for other in others:
-		if _get_distance_km(unit, other) < _get_distance_km(unit, closest):
-			closest = other
-	return closest
+# Null if there's nothing it can hurt
+func _pick_target(unit: Unit, enemies: Array[Unit]) -> Unit:
+	var best: Unit = null
+	var best_damage := 0.0
+	var best_health := 0.0
+	for enemy in enemies:
+		var damage := _get_damage_per_hour(unit, enemy)
+		if CombatRules.is_better_target(damage, enemy.health.current, best_damage, best_health):
+			best = enemy
+			best_damage = damage
+			best_health = enemy.health.current
+	return best
 
-func _get_distance_km(a: Unit, b: Unit) -> float:
-	return world_map.get_distance_km(a.position, b.position)
+func _get_damage_per_hour(attacker: Unit, target: Unit) -> float:
+	return CombatRules.get_damage_per_hour(attacker.type, target.get_target_class(), target.is_garrisoned())

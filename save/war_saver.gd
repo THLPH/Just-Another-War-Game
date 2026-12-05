@@ -35,7 +35,9 @@ func save_war() -> void:
 	for city in world_map.cities:
 		cities[String(city.name)] = city.save_state()
 	var error := SaveFiles.write(_path, {
+		"map_name": world_map.data.display_name,
 		"map": world_map.data.text,
+		"unit_set": world_map.unit_set.text,
 		"clock": clock.save_state(),
 		"cities": cities,
 		"units": roster.units.map(func(unit: Unit): return unit.save_state()),
@@ -55,7 +57,7 @@ func load_war(path: String) -> void:
 		city.load_state(state["cities"][String(city.name)])
 	for unit_state in state["units"]:
 		var city := world_map.get_city(unit_state["movement"]["current_city"])
-		var type := Catalog.get_unit_type(unit_state["type"])
+		var type := world_map.unit_set.get_type(unit_state["type"])
 		roster.spawn(type, world_map.get_team(unit_state["team"]), city).load_state(unit_state)
 	treasuries.load_state(state["treasuries"])
 	seats.load_state(state["seats"])

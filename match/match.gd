@@ -19,6 +19,7 @@ func _ready() -> void:
 func _start_new_war() -> void:
 	clock.speed = GameClock.PAUSED # Time to look around and pick a nation
 	for city_data in world_map.data.cities:
-		for type in city_data.units:
-			for i in city_data.units[type]:
+		var units := world_map.setup.get_starting_units(city_data)
+		for type in units:
+			for i in units[type]:
 				roster.spawn(type, city_data.team, world_map.get_city(city_data.id))

@@ -4,6 +4,7 @@ extends Node
 
 signal changed
 
+var unit_set: UnitSet
 var queue: Array[UnitType] = []
 ## When the first unit in the queue is done, in hours on the game clock.
 var ready_at: float = 0.0
@@ -11,9 +12,9 @@ var ready_at: float = 0.0
 ## Sent over the network in place of `queue`.
 var queue_ids: PackedStringArray:
 	get:
-		return PackedStringArray(queue.map(func(type: UnitType): return Catalog.get_id(type)))
+		return PackedStringArray(queue.map(func(type: UnitType): return type.id))
 	set(value):
-		queue.assign(Array(value).map(Catalog.get_unit_type))
+		queue.assign(Array(value).map(unit_set.get_type))
 		changed.emit()
 
 func enqueue(type: UnitType, now: float) -> void:

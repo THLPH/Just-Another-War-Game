@@ -34,6 +34,7 @@
 [ext_resource type="Script" path="res://ui/selection_panel.gd" id="32"]
 [ext_resource type="Script" path="res://ui/result_label.gd" id="33"]
 [ext_resource type="Script" path="res://ui/news_label.gd" id="34"]
+[ext_resource type="Script" path="res://ui/range_ring.gd" id="35"]
 
 [sub_resource type="SceneReplicationConfig" id="Clock"]
 properties/0/path = NodePath(".:hours")
@@ -160,8 +161,9 @@ commands = NodePath("../Commands")
 unit_display = NodePath("../UnitDisplay")
 camera = NodePath("../Camera")
 
-[node name="UnitDisplay" type="Node" parent="." node_paths=PackedStringArray("roster", "seats", "diplomacy", "controller")]
+[node name="UnitDisplay" type="Node" parent="." node_paths=PackedStringArray("world_map", "roster", "seats", "diplomacy", "controller")]
 script = ExtResource("9")
+world_map = NodePath("../Map")
 roster = NodePath("../Units")
 seats = NodePath("../Seats")
 diplomacy = NodePath("../Diplomacy")
@@ -218,6 +220,11 @@ world_map = NodePath("../../Map")
 seats = NodePath("../../Seats")
 planner = NodePath("../../Systems/AIPlanner")
 clock = NodePath("../../Clock")
+
+[node name="RangeRing" type="Node2D" parent="." node_paths=PackedStringArray("world_map", "controller")]
+script = ExtResource("35")
+world_map = NodePath("../Map")
+controller = NodePath("../PlayerController")
 
 [node name="WarSaver" type="Node" parent="." node_paths=PackedStringArray("world_map", "roster", "treasuries", "seats", "clock", "result", "diplomacy")]
 script = ExtResource("26")

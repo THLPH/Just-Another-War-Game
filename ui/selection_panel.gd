@@ -47,11 +47,13 @@ func _on_row_pressed(unit: Unit) -> void:
 		controller.select([unit])
 
 func _describe(unit: Unit) -> String:
-	var line := "%s, %d%% health" % [unit.type.display_name, ceili(unit.health.get_fraction() * 100)]
+	var line := "%s, %d%% health" % [unit.get_display_name(), ceili(unit.health.get_fraction() * 100)]
 	if unit.is_moving():
 		line += ", %s to %s" % [
 				GameClock.format_duration(unit.movement.get_hours_to_next_city()),
 				unit.movement.next_city.display_name]
+	elif unit.movement.is_resting:
+		line += ", rearming"
 	return line
 
 func _describe_attack(city: City) -> String:
@@ -62,9 +64,20 @@ func _describe_attack(city: City) -> String:
 				and diplomacy.is_at_war(controller.seats.local_team, unit.team))
 	if defenders.is_empty():
 		return "%s is undefended" % city.display_name
-	var forecast := BattleForecast.run(controller.selected_units, defenders, true)
+	if controller.selected_units.all(func(unit: Unit): return unit.type.flies):
+		return _describe_strike(city, defenders)
+	var ground_units := controller.selected_units.filter(func(unit: Unit): return not unit.type.flies)
+	var forecast := BattleForecast.run(ground_units, defenders, true)
 	if forecast.attackers_win:
 		return "Attacking %s: win in %s, %d of %d survive" % [city.display_name,
-				GameClock.format_duration(forecast.hours), forecast.attackers_left, controller.selected_units.size()]
+				GameClock.format_duration(forecast.hours), forecast.attackers_left, ground_units.size()]
 	return "Attacking %s: lose, %d of %d defenders survive" % [
 			city.display_name, forecast.defenders_left, defenders.size()]
+
+func _describe_strike(city: City, defenders: Array[Unit]) -> String:
+	var aircraft := controller.selected_units.filter(func(unit: Unit): return unit.movement.can_strike(city))
+	if aircraft.is_empty():
+		return "%s is out of range" % city.display_name
+	var forecast := BattleForecast.run(aircraft, defenders, true, aircraft[0].type.hours_on_station)
+	return "One strike on %s: destroys %d worth of units, costs you %d" % [
+			city.display_name, forecast.defender_losses, forecast.attacker_losses]

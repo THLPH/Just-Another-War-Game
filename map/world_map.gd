@@ -9,7 +9,13 @@ const SCENERY_COLOR = Color(0.45, 0.47, 0.45)
 @export var land_layer: Node2D
 @export var city_layer: Node2D
 
-var data: MapData
+var setup: WarSetup
+var data: MapData:
+	get:
+		return setup.map
+var unit_set: UnitSet:
+	get:
+		return setup.unit_set
 var teams: Array[Team] = []
 var cities: Array[City] = []
 
@@ -17,7 +23,7 @@ var _teams_by_id: Dictionary[String, Team] = {}
 var _cities_by_id: Dictionary[String, City] = {}
 
 func _ready() -> void:
-	data = Network.map_data
+	setup = Network.war_setup
 	teams = data.teams
 	for team in teams:
 		_teams_by_id[team.id] = team

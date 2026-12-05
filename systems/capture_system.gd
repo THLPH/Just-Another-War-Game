@@ -17,7 +17,7 @@ func _on_clock_ticked(_hours: float) -> void:
 			_try_capture(unit, unit.get_current_city())
 
 func _try_capture(unit: Unit, city: City) -> void:
-	if city.owner_team == unit.team:
+	if city.owner_team == unit.team or unit.type.flies:
 		return
 	if city.owner_team != null and not diplomacy.is_at_war(unit.team, city.owner_team):
 		return

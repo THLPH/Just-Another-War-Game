@@ -61,6 +61,7 @@ func setup(data: MapData.CityData, world_map: WorldMap) -> void:
 	population = data.population
 	output_per_day = data.output_per_day
 	homeland_team = data.team
+	production.unit_set = world_map.unit_set
 	owner_team = data.team
 
 func _draw() -> void:

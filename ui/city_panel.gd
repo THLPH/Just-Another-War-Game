@@ -43,12 +43,11 @@ func _make_build_buttons() -> void:
 	_update()
 
 func _make_build_button(type: UnitType) -> Button:
-	var costs := PackedStringArray()
-	for commodity in type.cost:
-		costs.append("%d %s" % [type.cost[commodity], commodity.display_name.to_lower()])
 	var button := Button.new()
-	button.text = "Build %s (%s)\n%s" % [
-			type.display_name, GameClock.format_duration(type.build_hours), ", ".join(costs)]
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.text = "%s   %s   %s" % [
+			seats.local_team.unit_names[type], GameClock.format_duration(type.build_hours), _join(type.cost)]
+	button.tooltip_text = _describe_type(type)
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(func(): commands.request_build(controller.selected_city, type))
 	build_box.add_child(button)
@@ -96,7 +95,24 @@ func _describe(city: City) -> String:
 
 func _describe_queue(production: CityProduction) -> String:
 	var text := "Building %s: %s left" % [
-			production.queue[0].display_name, GameClock.format_duration(production.ready_at - clock.hours)]
+			seats.local_team.unit_names[production.queue[0]], GameClock.format_duration(production.ready_at - clock.hours)]
 	if production.queue.size() > 1:
 		text += "\n%d more waiting" % (production.queue.size() - 1)
 	return text
+
+func _describe_type(type: UnitType) -> String:
+	var lines := PackedStringArray([type.display_name])
+	for target_class in type.damage_per_hour:
+		if type.damage_per_hour[target_class] > 0.0:
+			lines.append("%d damage/hour against %s" % [type.damage_per_hour[target_class], target_class])
+	lines.append("%d health, %d km range, %d km/h" % [type.max_health, type.attack_range_km, type.speed_kmh])
+	if type.flies:
+		lines.append("Strikes up to %d km away" % type.flight_radius_km)
+	lines.append("Upkeep per day: %s" % _join(type.upkeep_per_day))
+	return "\n".join(lines)
+
+func _join(amounts: Dictionary[Commodity, float]) -> String:
+	var parts := PackedStringArray()
+	for commodity in amounts:
+		parts.append("%d %s" % [amounts[commodity], commodity.display_name.to_lower()])
+	return ", ".join(parts)

@@ -55,10 +55,6 @@ def output_per_day(population):
     return {"money": round(250 + 220 * millions), "manpower": round(110 + 90 * millions)}
 
 
-def starting_units(city):
-    return 1 + city["capital"] + (city["population"] > 2e6)
-
-
 def project(lon_lat):
     """Degrees to km, keeping areas true (Lambert azimuthal equal-area around 52N 15E)."""
     lon, lat = np.radians(lon_lat[:, 0] - 15.0), np.radians(lon_lat[:, 1])
@@ -220,7 +216,6 @@ def main(source, target):
             "x": round(city["x"] - origin[0]), "y": round(city["y"] - origin[1]),
             "capital": bool(city["capital"]), "population": city["population"],
             "output": output_per_day(city["population"]),
-            "units": {"infantry": starting_units(city)},
         } for city_id, city in zip(ids, cities)],
         "roads": [[ids[a], ids[b]] + (["ferry"] if is_ferry else []) for a, b, _, is_ferry in roads],
     }

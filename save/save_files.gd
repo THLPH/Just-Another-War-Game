@@ -4,7 +4,7 @@ class_name SaveFiles
 const FOLDER = "user://saves"
 const EXTENSION = "war"
 ## Bump this when old saves can't be loaded anymore.
-const FORMAT_VERSION = 2
+const FORMAT_VERSION = 3
 
 static func make_new_path() -> String:
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
@@ -43,3 +43,8 @@ static func read(path: String) -> Dictionary:
 	if content is Dictionary and content.get("version") == FORMAT_VERSION:
 		return content["state"]
 	return {}
+
+## The map and units a saved war is played with.
+static func read_setup(path: String) -> WarSetup:
+	var state := read(path)
+	return WarSetup.from_texts(state["map"], state["unit_set"])

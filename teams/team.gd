@@ -7,3 +7,5 @@ var display_name: String
 var color: Color
 ## What this team can build.
 var unit_types: Array[UnitType] = []
+## What this team calls them, like "Leclerc" for a tank.
+var unit_names: Dictionary[UnitType, String] = {}

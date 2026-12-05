@@ -10,9 +10,9 @@
 	],
 	"scenery": [[500, 370, 600, 360, 610, 440, 510, 450]],
 	"cities": [
-		{"id": "london", "name": "London", "nation": "blue", "x": 300, "y": 300, "capital": true, "output": {"money": 1500, "manpower": 600}, "units": {"infantry": 2}},
+		{"id": "london", "name": "London", "nation": "blue", "x": 300, "y": 300, "capital": true, "output": {"money": 1500, "manpower": 600}},
 		{"id": "dover", "name": "Dover", "x": 550, "y": 400, "output": {"money": 800, "manpower": 300}},
-		{"id": "paris", "name": "Paris", "nation": "red", "x": 800, "y": 350, "capital": true, "output": {"money": 1500, "manpower": 600}, "units": {"infantry": 2}}
+		{"id": "paris", "name": "Paris", "nation": "red", "x": 800, "y": 350, "capital": true, "output": {"money": 1500, "manpower": 600}}
 	],
 	"roads": [["london", "dover", "ferry"], ["dover", "paris"]]
 }

@@ -9,6 +9,8 @@ extends Node
 @export_range(0.0, 1.0) var min_health_left_for_war: float = 0.6
 ## Chance per decision to start a war that looks good.
 @export_range(0.0, 1.0) var war_chance: float = 0.02
+## Aircraft go out when they'd destroy this many times what they'd lose.
+@export var min_strike_ratio: float = 1.5
 ## No new wars before this, so everyone gets a chance to settle in.
 @export var peaceful_days: float = 1.0
 
@@ -20,11 +22,16 @@ extends Node
 @export var commands: Commands
 @export var clock: GameClock
 
+# What each city is saving up for
+var _wanted: Dictionary[City, UnitType] = {}
+
 func plan(team: Team) -> void:
 	var situation := Situation.new(team, world_map, roster, diplomacy)
 	if situation.own_cities.is_empty() and situation.own_units.is_empty():
 		return
 	_build_units(situation)
+	_send_aircraft(situation)
+	_break_sieges(situation)
 	_call_off_bad_attacks(situation)
 	var spare := _get_spare_units(situation)
 	_attack(situation, spare)
@@ -35,15 +42,81 @@ func plan(team: Team) -> void:
 func _build_units(situation: Situation) -> void:
 	for city in situation.own_cities:
 		if city.can_build_units(situation.team) and city.production.queue.is_empty():
-			var type: UnitType = situation.team.unit_types.pick_random()
+			var type := _wanted.get(city) as UnitType
+			if type == null or type not in situation.team.unit_types:
+				type = BuildAdvisor.pick_type(situation.team, situation.get_units_of(situation.team),
+						situation.get_rivals(_get_neighboring_teams(situation)))
 			if type != null and budget.can_sustain(situation.team, type):
+				_wanted[city] = type
 				commands.build(situation.team, city, type)
+			if not city.production.queue.is_empty():
+				_wanted.erase(city)
+
+# Aircraft from one city go together, to wherever they'd do the most damage for what they'd lose
+func _send_aircraft(situation: Situation) -> void:
+	var by_base := {}
+	for unit in situation.own_aircraft:
+		if not unit.movement.is_resting and not unit.movement.has_orders():
+			by_base.get_or_add(unit.get_current_city(), []).append(unit)
+	for base: City in by_base:
+		var wing: Array[Unit] = []
+		wing.assign(by_base[base])
+		var target := _pick_strike_target(situation, wing)
+		if target == null:
+			target = _pick_forward_base(situation, wing)
+		if target != null:
+			for unit in wing:
+				commands.move(situation.team, unit, target)
+
+func _pick_strike_target(situation: Situation, wing: Array[Unit]) -> City:
+	var best: City = null
+	var best_score := 0.0
+	for city in world_map.cities:
+		if not situation.is_target(city) or not wing.all(func(unit: Unit): return unit.movement.can_strike(city)):
+			continue
+		var defenders := situation.get_defenders(city)
+		if defenders.is_empty():
+			continue
+		var forecast := BattleForecast.run(wing, defenders, true, wing[0].type.hours_on_station)
+		if forecast.defender_losses < forecast.attacker_losses * min_strike_ratio:
+			continue
+		var score := forecast.defender_losses - forecast.attacker_losses
+		if city.neighbors.any(func(neighbor: City): return neighbor.owner_team == situation.team):
+			score *= 2.0 # Where the army can make use of it
+		if score > best_score:
+			best = city
+			best_score = score
+	return best
+
+# Nothing in reach? Move to our city closest to the front
+func _pick_forward_base(situation: Situation, wing: Array[Unit]) -> City:
+	var base := wing[0].get_current_city()
+	if situation.get_front().is_empty() or base in situation.get_front():
+		return null
+	var nearest: City = null
+	for city in situation.get_front():
+		if nearest == null or base.position.distance_to(city.position) < base.position.distance_to(nearest.position):
+			nearest = city
+	return nearest
+
+# Sitting still under fire from longer-ranged guns is a slow death, so charge them if that works out
+func _break_sieges(situation: Situation) -> void:
+	for city in situation.own_cities:
+		var besiegers := situation.get_besiegers(city).filter(func(unit: Unit): return unit.movement.is_engaged)
+		var garrison := situation.get_garrison(city)
+		if besiegers.is_empty() or garrison.is_empty():
+			continue
+		if BattleForecast.run(besiegers, garrison, true).attackers_win \
+				and BattleForecast.run(garrison, besiegers, false).attackers_win:
+			for unit in garrison:
+				commands.move(situation.team, unit, besiegers[0].get_current_city())
 
 # Things change while units are on the road. If it doesn't look good anymore, turn around
 func _call_off_bad_attacks(situation: Situation) -> void:
 	var groups := {}
 	for unit in situation.own_units:
-		if unit.is_moving() and unit.movement.next_city.owner_team != situation.team:
+		if unit.is_moving() and unit.movement.next_city.owner_team != situation.team \
+				and unit.get_current_city().owner_team == situation.team:
 			groups.get_or_add(unit.movement.next_city, []).append(unit)
 	for city: City in groups:
 		var group: Array[Unit] = []
