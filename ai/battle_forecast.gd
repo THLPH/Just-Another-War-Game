@@ -55,6 +55,8 @@ class Group:
 	var type: UnitType
 	var target_class: String
 	var can_fight: bool
+	var strength: float # Lower for units that are out of supply
+	var speed_kmh: float
 	var is_garrisoned: bool
 	var distance_km: float = 0.0 # From the city being fought over
 	var healths: Array[float] = [] # Weakest first, which is also the order they die in
@@ -84,7 +86,7 @@ class Army:
 		for unit in units:
 			# Attacking aircraft will be in the air by then, even if they're still parked now
 			var target_class := unit.type.target_class if is_attacking else unit.get_target_class()
-			var kind := [unit.type, target_class, unit.can_fight()]
+			var kind := [unit.type, target_class, unit.can_fight(), unit.get_strength()]
 			if kind not in by_kind:
 				by_kind[kind] = _make_group(unit, target_class, garrisoned)
 			by_kind[kind].healths.append(unit.health.current)
@@ -122,7 +124,7 @@ class Army:
 			for enemy in enemies.groups:
 				if not enemy.is_alive() or absf(enemy.distance_km - group.distance_km) > group.type.attack_range_km + ALMOST_ZERO:
 					continue
-				var damage := CombatRules.get_damage_per_hour(group.type, enemy.target_class, enemy.is_garrisoned)
+				var damage := group.strength * CombatRules.get_damage_per_hour(group.type, enemy.target_class, enemy.is_garrisoned)
 				if CombatRules.is_better_target(damage, enemy.healths[enemy.front],
 						best_damage, target.healths[target.front] if target else 0.0):
 					target = enemy
@@ -143,16 +145,16 @@ class Army:
 		for group in groups:
 			if not group.is_alive() or group.distance_km <= group.stop_km:
 				continue
-			hours = minf(hours, (group.distance_km - group.stop_km) / group.type.speed_kmh)
+			hours = minf(hours, (group.distance_km - group.stop_km) / group.speed_kmh)
 			for enemy in enemies.groups:
 				var km_to_range := group.distance_km - enemy.type.attack_range_km
 				if enemy.is_alive() and km_to_range > ALMOST_ZERO:
-					hours = minf(hours, km_to_range / group.type.speed_kmh)
+					hours = minf(hours, km_to_range / group.speed_kmh)
 		return hours
 
 	func advance(hours: float) -> void:
 		for group in groups:
-			group.distance_km = maxf(group.distance_km - group.type.speed_kmh * hours, minf(group.stop_km, group.distance_km))
+			group.distance_km = maxf(group.distance_km - group.speed_kmh * hours, minf(group.stop_km, group.distance_km))
 
 	func take_damage(hours: float) -> void:
 		for group in groups:
@@ -166,6 +168,8 @@ class Army:
 		group.type = unit.type
 		group.target_class = target_class
 		group.can_fight = unit.can_fight()
+		group.strength = unit.get_strength()
+		group.speed_kmh = unit.get_speed_kmh()
 		group.is_garrisoned = garrisoned
 		group.stop_km = 0.0 if unit.type.flies else unit.type.attack_range_km
 		groups.append(group)

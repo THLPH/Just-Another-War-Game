@@ -58,14 +58,14 @@ func _advance(hours: float) -> void:
 func _wait_for_takeoff(hours: float) -> void:
 	_rest_hours_left = maxf(_rest_hours_left - hours, 0.0)
 	is_resting = _rest_hours_left > 0.0
-	if _target != null and not is_resting:
+	if _target != null and not is_resting and not _unit.supply.is_empty():
 		if can_strike(_target):
 			_start_leg(_target)
 		else:
 			_target = null
 
 func _fly(hours: float) -> void:
-	leg_km = minf(leg_km + _unit.type.speed_kmh * hours, get_leg_length())
+	leg_km = minf(leg_km + _unit.get_speed_kmh() * hours, get_leg_length())
 	if leg_km < get_leg_length():
 		return
 	if next_city == _target:

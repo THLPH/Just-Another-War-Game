@@ -89,6 +89,8 @@ func _describe(city: City) -> String:
 		lines.append(city.owner_team.display_name)
 	if diplomacy.is_at_war(seats.local_team, city.owner_team):
 		lines.append("At war with you")
+	if city.is_cut_off:
+		lines.append("Cut off from supply")
 	for commodity in city.output_per_day:
 		lines.append("%s: %d/day" % [commodity.display_name, city.get_income_per_day(commodity)])
 	return "\n".join(lines)
@@ -106,6 +108,7 @@ func _describe_type(type: UnitType) -> String:
 		if type.damage_per_hour[target_class] > 0.0:
 			lines.append("%d damage/hour against %s" % [type.damage_per_hour[target_class], target_class])
 	lines.append("%d health, %d km range, %d km/h" % [type.max_health, type.attack_range_km, type.speed_kmh])
+	lines.append("Lasts %s when cut off" % GameClock.format_duration(type.supply_hours))
 	if type.flies:
 		lines.append("Strikes up to %d km away" % type.flight_radius_km)
 	lines.append("Upkeep per day: %s" % _join(type.upkeep_per_day))

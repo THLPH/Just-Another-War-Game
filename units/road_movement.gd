@@ -32,7 +32,7 @@ func load_state(state: Dictionary) -> void:
 func _advance(hours: float) -> void:
 	if not is_moving() or is_blocked:
 		return
-	leg_km += _unit.type.speed_kmh * hours
+	leg_km += _unit.get_speed_kmh() * hours
 	while is_moving() and leg_km >= get_leg_length():
 		_reach_next_city()
 

@@ -6,7 +6,11 @@ extends Node2D
 signal arrived(unit: Unit, city: City) ## Host only
 signal died(unit: Unit) ## Host only
 
+## Out of supply, units hit this much less hard and march this much slower.
+const OUT_OF_SUPPLY_FACTOR = 0.5
+
 @export var health: Health
+@export var supply: Supply
 @export var counter: UnitCounter
 
 var type: UnitType
@@ -26,6 +30,7 @@ func setup(unit_type: UnitType, unit_team: Team, start_city: City, world_map: Wo
 	health.died.connect(func(): died.emit(self))
 
 	health.setup(type.max_health)
+	supply.setup(type.supply_hours)
 	movement.setup(self, world_map, routes, clock, start_city)
 
 ## What this team calls it, like "Leclerc".
@@ -45,6 +50,14 @@ func get_current_city() -> City:
 func get_target_class() -> String:
 	return type.grounded_class if type.flies and not movement.is_airborne() else type.target_class
 
+## For its damage. Weaker once it has run out of supplies.
+func get_strength() -> float:
+	return OUT_OF_SUPPLY_FACTOR if supply.is_empty() else 1.0
+
+func get_speed_kmh() -> float:
+	# Aircraft don't slow down, they just can't take off for another strike
+	return type.speed_kmh * (OUT_OF_SUPPLY_FACTOR if supply.is_empty() and not type.flies else 1.0)
+
 func can_fight() -> bool:
 	return not movement.is_resting
 
@@ -57,9 +70,11 @@ func save_state() -> Dictionary:
 		"type": type.id,
 		"team": team.id,
 		"health": health.current,
+		"supply": supply.hours_left,
 		"movement": movement.save_state(),
 	}
 
 func load_state(state: Dictionary) -> void:
 	health.current = state["health"]
+	supply.hours_left = state.get("supply", supply.maximum) # Older saves don't have it
 	movement.load_state(state["movement"])

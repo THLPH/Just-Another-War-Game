@@ -13,10 +13,15 @@ extends Node
 @export var min_strike_ratio: float = 1.5
 ## No new wars before this, so everyone gets a chance to settle in.
 @export var peaceful_days: float = 1.0
+## How much more a target is worth for every enemy unit that losing it would cut off.
+@export var cut_off_bonus: float = 0.3
+## How much more it's worth if taking it gets our own units back in supply.
+@export var breakout_factor: float = 4.0
 
 @export var world_map: WorldMap
 @export var roster: UnitRoster
 @export var routes: RoutePlanner
+@export var supply_network: SupplyNetwork
 @export var diplomacy: Diplomacy
 @export var budget: Budget
 @export var commands: Commands
@@ -167,11 +172,22 @@ func _pick_target(situation: Situation, from: City, force: Array[Unit]) -> City:
 		if not forecast.attackers_win or forecast.attacker_health_left < min_health_left:
 			continue
 		var hours := forecast.hours + world_map.get_distance_km(from.position, target.position) / force[0].type.speed_kmh
-		var score := _get_value(target) * forecast.attacker_health_left / hours
+		var score := _get_value(target) * _get_supply_factor(situation, from, target) * forecast.attacker_health_left / hours
 		if score > best_score:
 			best = target
 			best_score = score
 	return best
+
+# Simulates what taking the target does to supply lines, theirs and ours
+func _get_supply_factor(situation: Situation, from: City, target: City) -> float:
+	var factor := 1.0
+	if target.owner_team != null:
+		for city in supply_network.find_cut_off_by_losing(target):
+			factor += cut_off_bonus * (1 + situation.get_defenders(city).size())
+	if not supply_network.is_supplied(from) and target.neighbors.any(func(city: City):
+			return city.owner_team == situation.team and supply_network.is_supplied(city)):
+		factor *= breakout_factor
+	return factor
 
 func _simulate_attack(situation: Situation, force: Array[Unit], target: City) -> BattleForecast:
 	return BattleForecast.run(force, situation.get_defenders(target), target.owner_team != null)

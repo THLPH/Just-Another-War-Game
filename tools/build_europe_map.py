@@ -32,7 +32,7 @@ CITY_COUNTS = {
     "BIH": 2, "SVK": 2, "LTU": 2, "LVA": 2, "EST": 2, "ISL": 2, "MDA": 1, "ALB": 1, "MKD": 1,
     "MNE": 1, "KOS": 1, "SVN": 1, "LUX": 1, "CYP": 1, "MLT": 1,
 }
-ALWAYS_INCLUDE = {("RUS", "Kaliningrad"), ("RUS", "Murmansk"), ("GBR", "Belfast"), ("ITA", "Palermo"), ("ITA", "Cagliari")}
+ALWAYS_INCLUDE = [("RUS", "Kaliningrad"), ("RUS", "Murmansk"), ("GBR", "Belfast"), ("ITA", "Palermo"), ("ITA", "Cagliari")]
 RENAME_NATIONS = {"Russian Federation": "Russia", "Czech Republic": "Czechia"}
 RENAME = {"Kiev": "Kyiv", "Odessa": "Odesa", "Dnipropetrovsk": "Dnipro", "Dnipropetrovs'k": "Dnipro", "Zaporizhzhya": "Zaporizhzhia"}
 # Crimea and Cyprus follow the borders the UN recognizes, Natural Earth shows who's in control
@@ -66,6 +66,10 @@ def project(lon_lat):
 
 
 def slug(name):
+    # Letters that don't come apart into a plain letter and an accent
+    for letter, plain in {"ł": "l", "Ł": "L", "ø": "o", "Ø": "O", "đ": "d", "Đ": "D", "ß": "ss", "æ": "ae", "Æ": "Ae",
+                          "ı": "i", "ð": "d", "Ð": "D", "þ": "th", "Þ": "Th"}.items():
+        name = name.replace(letter, plain)
     ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
     return re.sub(r"[^a-z0-9]+", "_", ascii_name.lower()).strip("_")
 

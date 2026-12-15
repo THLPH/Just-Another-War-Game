@@ -3,6 +3,8 @@ extends DataFile
 ## Every unit type for one era or theme, and what each nation calls them.
 ## See unit_sets/README.md for the format.
 
+const DEFAULT_SUPPLY_HOURS = 72.0
+
 class Garrison:
 	var min_population: int
 	var units: Dictionary[String, float] = {}
@@ -81,6 +83,7 @@ func _read_type(data: Dictionary) -> void:
 	type.build_hours = _get_positive(data, "build_hours", where)
 	type.cost = get_amounts(data, "cost", where)
 	type.upkeep_per_day = get_amounts(data, "upkeep_per_day", where)
+	type.supply_hours = _get_positive(data, "supply_hours", where, DEFAULT_SUPPLY_HOURS)
 	if data.has("flight"):
 		var flight: Dictionary = get_field(data, "flight", TYPE_DICTIONARY, {}, where)
 		type.flies = true
@@ -90,8 +93,9 @@ func _read_type(data: Dictionary) -> void:
 	types.append(type)
 	_types_by_id[type.id] = type
 
-func _get_positive(data: Dictionary, key: String, where: String) -> float:
-	var value: float = get_field(data, key, TYPE_FLOAT, null, where)
+# Without a fallback it's required
+func _get_positive(data: Dictionary, key: String, where: String, fallback: Variant = null) -> float:
+	var value: float = get_field(data, key, TYPE_FLOAT, fallback, where)
 	if value <= 0.0 and data.has(key):
 		errors.append("%s: '%s' has to be more than 0" % [where, key])
 	return value

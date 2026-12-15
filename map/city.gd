@@ -9,6 +9,7 @@ const CAPITAL_RADIUS = 8.0
 const CLICK_RADIUS = 13.0
 const NEUTRAL_COLOR = Color.GRAY
 const NAME_SIZE = 13
+const CUT_OFF_COLOR = Color(1.0, 0.6, 0.1)
 ## Share of its normal output a city gives to anyone but its homeland.
 const OCCUPIED_OUTPUT = 0.25
 
@@ -37,6 +38,12 @@ var is_selected: bool = false:
 	set(value):
 		is_selected = value
 		queue_redraw()
+## Set by SupplyNetwork when its owner can't get supplies here.
+var is_cut_off: bool = false:
+	set(value):
+		if is_cut_off != value:
+			is_cut_off = value
+			queue_redraw()
 var is_name_shown: bool = true:
 	set(value):
 		if is_name_shown != value:
@@ -66,6 +73,8 @@ func setup(data: MapData.CityData, world_map: WorldMap) -> void:
 
 func _draw() -> void:
 	var radius := CAPITAL_RADIUS if is_capital else RADIUS
+	if is_cut_off:
+		draw_circle(Vector2.ZERO, radius + 5.0, CUT_OFF_COLOR)
 	draw_circle(Vector2.ZERO, radius + 2.0, Color.WHITE if is_selected else Color.BLACK)
 	draw_circle(Vector2.ZERO, radius, _get_color().lightened(0.3))
 	if is_capital:

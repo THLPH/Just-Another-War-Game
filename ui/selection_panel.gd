@@ -54,6 +54,10 @@ func _describe(unit: Unit) -> String:
 				unit.movement.next_city.display_name]
 	elif unit.movement.is_resting:
 		line += ", rearming"
+	if unit.supply.is_empty():
+		line += ", out of supply!"
+	elif not unit.supply.is_full():
+		line += ", supplies for %s" % GameClock.format_duration(unit.supply.hours_left)
 	return line
 
 func _describe_attack(city: City) -> String:

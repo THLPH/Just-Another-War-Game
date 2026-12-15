@@ -65,7 +65,8 @@ func _show_stack(stack: Array) -> void:
 		first.counter.position = AIRCRAFT_OFFSET if first.type.flies else PARKED_OFFSET
 	first.counter.show_stack(first.team.color.lightened(0.25), _get_border_color(first.team),
 			_get_main_symbol(stack), stack.size(),
-			health / stack.size(), stack.any(func(unit: Unit): return unit in controller.selected_units))
+			health / stack.size(), stack.any(func(unit: Unit): return not unit.supply.is_full()),
+			stack.any(func(unit: Unit): return unit in controller.selected_units))
 
 # The type there's most of
 func _get_main_symbol(stack: Array) -> String:

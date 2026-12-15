@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://units/unit.gd" id="1"]
 [ext_resource type="Script" path="res://units/health.gd" id="2"]
 [ext_resource type="Script" path="res://units/unit_counter.gd" id="3"]
+[ext_resource type="Script" path="res://units/supply.gd" id="4"]
 
 [sub_resource type="SceneReplicationConfig" id="Replication"]
 properties/0/path = NodePath("Health:current")
@@ -26,14 +27,21 @@ properties/5/replication_mode = 2
 properties/6/path = NodePath("Movement:synced_leg_km")
 properties/6/spawn = true
 properties/6/replication_mode = 2
+properties/7/path = NodePath("Supply:hours_left")
+properties/7/spawn = true
+properties/7/replication_mode = 2
 
-[node name="Unit" type="Node2D" node_paths=PackedStringArray("health", "counter")]
+[node name="Unit" type="Node2D" node_paths=PackedStringArray("health", "supply", "counter")]
 script = ExtResource("1")
 health = NodePath("Health")
+supply = NodePath("Supply")
 counter = NodePath("Counter")
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("2")
+
+[node name="Supply" type="Node" parent="."]
+script = ExtResource("4")
 
 [node name="Counter" type="Node2D" parent="."]
 script = ExtResource("3")

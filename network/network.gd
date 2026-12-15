@@ -16,7 +16,7 @@ signal join_failed
 const PORT = 7777
 const MAX_CLIENTS = 16
 ## Bump this when old and new builds can't play together anymore.
-const PROTOCOL_VERSION = 4
+const PROTOCOL_VERSION = 5
 ## Seconds before giving up on a host that stopped answering.
 const TIMEOUT = 10.0
 const JOIN_TIMEOUT = 30.0 ## Longer, the host sends the map and units in this time

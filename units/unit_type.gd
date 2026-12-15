@@ -16,6 +16,8 @@ var cost: Dictionary[Commodity, float] = {}
 var build_hours: float
 ## What it takes to keep one in the field.
 var upkeep_per_day: Dictionary[Commodity, float] = {}
+## How long it lasts when it's cut off.
+var supply_hours: float
 
 ## Aircraft fly sorties from a city instead of marching. The rest is only for them.
 var flies: bool = false

@@ -66,7 +66,7 @@ func get_heading() -> Vector2:
 	return leg_start.direction_to(next_city.position) if is_moving() else Vector2.ZERO
 
 func get_hours_to_next_city() -> float:
-	return (get_leg_length() - leg_km) / _unit.type.speed_kmh if is_moving() else 0.0
+	return (get_leg_length() - leg_km) / _unit.get_speed_kmh() if is_moving() else 0.0
 
 func get_leg_length() -> float:
 	return _world_map.get_distance_km(leg_start, next_city.position)
@@ -102,7 +102,7 @@ func _on_clock_advanced(hours: float) -> void:
 		_advance(hours)
 	elif is_moving() and not is_blocked:
 		# Wait at the end for the host to say what's next
-		leg_km = minf(leg_km + _unit.type.speed_kmh * hours, get_leg_length())
+		leg_km = minf(leg_km + _unit.get_speed_kmh() * hours, get_leg_length())
 	_update_position()
 
 func _update_position() -> void:

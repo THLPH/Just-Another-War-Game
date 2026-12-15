@@ -74,4 +74,5 @@ func _pick_target(unit: Unit, enemies: Array[Unit]) -> Unit:
 	return best
 
 func _get_damage_per_hour(attacker: Unit, target: Unit) -> float:
-	return CombatRules.get_damage_per_hour(attacker.type, target.get_target_class(), target.is_garrisoned())
+	return attacker.get_strength() * CombatRules.get_damage_per_hour(
+			attacker.type, target.get_target_class(), target.is_garrisoned())

@@ -10,6 +10,7 @@ the file, the host sends it.
   - `damage_per_hour`: by the target's class. Leave a class out if it can't hit it. Units shoot whatever they hurt most.
   - `attack_range_km`: how far it can shoot. Longer range than the enemy means free hits.
   - `cost`, `upkeep_per_day`: names of files in `economy/commodities/`.
+  - `supply_hours` (optional): how long it lasts when it's cut off from supply. 72 if you leave it out.
   - `flight` (optional): makes it an aircraft. It flies sorties up to `radius_km` from its city, fights for
     `hours_on_station`, then goes home and rearms for `rearm_hours`. `grounded_class` is its class while parked.
 - **garrisons**: what cities start with. The one with the highest `min_population` a city reaches is used.

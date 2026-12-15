@@ -7,34 +7,36 @@
 [ext_resource type="Script" path="res://map/route_planner.gd" id="5"]
 [ext_resource type="Script" path="res://map/map_camera.gd" id="6"]
 [ext_resource type="Script" path="res://map/icon_scaler.gd" id="7"]
-[ext_resource type="Script" path="res://units/unit_roster.gd" id="8"]
-[ext_resource type="Script" path="res://units/unit_display.gd" id="9"]
-[ext_resource type="Script" path="res://systems/combat_system.gd" id="10"]
-[ext_resource type="Script" path="res://systems/capture_system.gd" id="11"]
-[ext_resource type="Script" path="res://systems/economy_system.gd" id="12"]
-[ext_resource type="Script" path="res://systems/production_system.gd" id="13"]
-[ext_resource type="Script" path="res://systems/victory_system.gd" id="14"]
-[ext_resource type="Script" path="res://controllers/player_controller.gd" id="15"]
-[ext_resource type="Script" path="res://ai/ai_controller.gd" id="16"]
-[ext_resource type="Script" path="res://ai/ai_planner.gd" id="17"]
-[ext_resource type="Script" path="res://match/match.gd" id="18"]
-[ext_resource type="Script" path="res://match/seats.gd" id="19"]
-[ext_resource type="Script" path="res://match/commands.gd" id="20"]
-[ext_resource type="Script" path="res://match/game_clock.gd" id="21"]
-[ext_resource type="Script" path="res://match/match_result.gd" id="22"]
-[ext_resource type="Script" path="res://match/diplomacy.gd" id="23"]
-[ext_resource type="Script" path="res://economy/treasuries.gd" id="24"]
-[ext_resource type="Script" path="res://economy/budget.gd" id="25"]
-[ext_resource type="Script" path="res://save/war_saver.gd" id="26"]
-[ext_resource type="Script" path="res://ui/status_label.gd" id="27"]
-[ext_resource type="Script" path="res://ui/leave_button.gd" id="28"]
-[ext_resource type="Script" path="res://ui/clock_bar.gd" id="29"]
-[ext_resource type="Script" path="res://ui/stock_label.gd" id="30"]
-[ext_resource type="Script" path="res://ui/city_panel.gd" id="31"]
-[ext_resource type="Script" path="res://ui/selection_panel.gd" id="32"]
-[ext_resource type="Script" path="res://ui/result_label.gd" id="33"]
-[ext_resource type="Script" path="res://ui/news_label.gd" id="34"]
-[ext_resource type="Script" path="res://ui/range_ring.gd" id="35"]
+[ext_resource type="Script" path="res://map/supply_network.gd" id="8"]
+[ext_resource type="Script" path="res://systems/supply_system.gd" id="9"]
+[ext_resource type="Script" path="res://units/unit_roster.gd" id="10"]
+[ext_resource type="Script" path="res://units/unit_display.gd" id="11"]
+[ext_resource type="Script" path="res://systems/combat_system.gd" id="12"]
+[ext_resource type="Script" path="res://systems/capture_system.gd" id="13"]
+[ext_resource type="Script" path="res://systems/economy_system.gd" id="14"]
+[ext_resource type="Script" path="res://systems/production_system.gd" id="15"]
+[ext_resource type="Script" path="res://systems/victory_system.gd" id="16"]
+[ext_resource type="Script" path="res://controllers/player_controller.gd" id="17"]
+[ext_resource type="Script" path="res://ai/ai_controller.gd" id="18"]
+[ext_resource type="Script" path="res://ai/ai_planner.gd" id="19"]
+[ext_resource type="Script" path="res://match/match.gd" id="20"]
+[ext_resource type="Script" path="res://match/seats.gd" id="21"]
+[ext_resource type="Script" path="res://match/commands.gd" id="22"]
+[ext_resource type="Script" path="res://match/game_clock.gd" id="23"]
+[ext_resource type="Script" path="res://match/match_result.gd" id="24"]
+[ext_resource type="Script" path="res://match/diplomacy.gd" id="25"]
+[ext_resource type="Script" path="res://economy/treasuries.gd" id="26"]
+[ext_resource type="Script" path="res://economy/budget.gd" id="27"]
+[ext_resource type="Script" path="res://save/war_saver.gd" id="28"]
+[ext_resource type="Script" path="res://ui/status_label.gd" id="29"]
+[ext_resource type="Script" path="res://ui/leave_button.gd" id="30"]
+[ext_resource type="Script" path="res://ui/clock_bar.gd" id="31"]
+[ext_resource type="Script" path="res://ui/stock_label.gd" id="32"]
+[ext_resource type="Script" path="res://ui/city_panel.gd" id="33"]
+[ext_resource type="Script" path="res://ui/selection_panel.gd" id="34"]
+[ext_resource type="Script" path="res://ui/result_label.gd" id="35"]
+[ext_resource type="Script" path="res://ui/news_label.gd" id="36"]
+[ext_resource type="Script" path="res://ui/range_ring.gd" id="37"]
 
 [sub_resource type="SceneReplicationConfig" id="Clock"]
 properties/0/path = NodePath(".:hours")
@@ -55,7 +57,7 @@ properties/0/spawn = true
 properties/0/replication_mode = 2
 
 [node name="Match" type="Node2D" node_paths=PackedStringArray("world_map", "roster", "seats", "clock", "saver")]
-script = ExtResource("18")
+script = ExtResource("20")
 world_map = NodePath("Map")
 roster = NodePath("Units")
 seats = NodePath("Seats")
@@ -77,7 +79,7 @@ world_map = NodePath("..")
 [node name="Cities" type="Node2D" parent="Map"]
 
 [node name="Clock" type="Node" parent="."]
-script = ExtResource("21")
+script = ExtResource("23")
 
 [node name="Synchronizer" type="MultiplayerSynchronizer" parent="Clock"]
 replication_interval = 1.0
@@ -85,7 +87,7 @@ delta_interval = 0.1
 replication_config = SubResource("Clock")
 
 [node name="Result" type="Node" parent="." node_paths=PackedStringArray("world_map")]
-script = ExtResource("22")
+script = ExtResource("24")
 world_map = NodePath("../Map")
 
 [node name="Synchronizer" type="MultiplayerSynchronizer" parent="Result"]
@@ -94,7 +96,7 @@ delta_interval = 0.1
 replication_config = SubResource("Result")
 
 [node name="Diplomacy" type="Node" parent="." node_paths=PackedStringArray("world_map")]
-script = ExtResource("23")
+script = ExtResource("25")
 world_map = NodePath("../Map")
 
 [node name="Synchronizer" type="MultiplayerSynchronizer" parent="Diplomacy"]
@@ -107,8 +109,12 @@ script = ExtResource("5")
 world_map = NodePath("../Map")
 diplomacy = NodePath("../Diplomacy")
 
-[node name="Units" type="Node2D" parent="." node_paths=PackedStringArray("world_map", "routes", "clock", "spawner")]
+[node name="SupplyNetwork" type="Node" parent="." node_paths=PackedStringArray("world_map")]
 script = ExtResource("8")
+world_map = NodePath("../Map")
+
+[node name="Units" type="Node2D" parent="." node_paths=PackedStringArray("world_map", "routes", "clock", "spawner")]
+script = ExtResource("10")
 world_map = NodePath("../Map")
 routes = NodePath("../RoutePlanner")
 clock = NodePath("../Clock")
@@ -119,22 +125,22 @@ unit_scene = ExtResource("2")
 spawn_path = NodePath("../Units")
 
 [node name="Seats" type="Node" parent="." node_paths=PackedStringArray("world_map", "clock")]
-script = ExtResource("19")
+script = ExtResource("21")
 world_map = NodePath("../Map")
 clock = NodePath("../Clock")
 
 [node name="Treasuries" type="Node" parent="." node_paths=PackedStringArray("world_map", "seats")]
-script = ExtResource("24")
+script = ExtResource("26")
 world_map = NodePath("../Map")
 seats = NodePath("../Seats")
 
 [node name="Budget" type="Node" parent="." node_paths=PackedStringArray("world_map", "roster")]
-script = ExtResource("25")
+script = ExtResource("27")
 world_map = NodePath("../Map")
 roster = NodePath("../Units")
 
 [node name="Commands" type="Node" parent="." node_paths=PackedStringArray("world_map", "roster", "seats", "treasuries", "clock", "diplomacy")]
-script = ExtResource("20")
+script = ExtResource("22")
 world_map = NodePath("../Map")
 roster = NodePath("../Units")
 seats = NodePath("../Seats")
@@ -153,7 +159,7 @@ world_map = NodePath("../Map")
 roster = NodePath("../Units")
 
 [node name="PlayerController" type="Node2D" parent="." node_paths=PackedStringArray("world_map", "roster", "seats", "commands", "unit_display", "camera")]
-script = ExtResource("15")
+script = ExtResource("17")
 world_map = NodePath("../Map")
 roster = NodePath("../Units")
 seats = NodePath("../Seats")
@@ -162,7 +168,7 @@ unit_display = NodePath("../UnitDisplay")
 camera = NodePath("../Camera")
 
 [node name="UnitDisplay" type="Node" parent="." node_paths=PackedStringArray("world_map", "roster", "seats", "diplomacy", "controller")]
-script = ExtResource("9")
+script = ExtResource("11")
 world_map = NodePath("../Map")
 roster = NodePath("../Units")
 seats = NodePath("../Seats")
@@ -172,62 +178,69 @@ controller = NodePath("../PlayerController")
 [node name="Systems" type="Node" parent="."]
 
 [node name="CaptureSystem" type="Node" parent="Systems" node_paths=PackedStringArray("roster", "diplomacy", "clock")]
-script = ExtResource("11")
+script = ExtResource("13")
 roster = NodePath("../../Units")
 diplomacy = NodePath("../../Diplomacy")
 clock = NodePath("../../Clock")
 
 [node name="ProductionSystem" type="Node" parent="Systems" node_paths=PackedStringArray("world_map", "roster", "clock")]
-script = ExtResource("13")
+script = ExtResource("15")
 world_map = NodePath("../../Map")
 roster = NodePath("../../Units")
 clock = NodePath("../../Clock")
 
 [node name="EconomySystem" type="Node" parent="Systems" node_paths=PackedStringArray("world_map", "roster", "treasuries", "clock")]
-script = ExtResource("12")
+script = ExtResource("14")
 world_map = NodePath("../../Map")
 roster = NodePath("../../Units")
 treasuries = NodePath("../../Treasuries")
 clock = NodePath("../../Clock")
 
+[node name="SupplySystem" type="Node" parent="Systems" node_paths=PackedStringArray("roster", "supply_network", "clock")]
+script = ExtResource("9")
+roster = NodePath("../../Units")
+supply_network = NodePath("../../SupplyNetwork")
+clock = NodePath("../../Clock")
+
 [node name="CombatSystem" type="Node" parent="Systems" node_paths=PackedStringArray("world_map", "roster", "diplomacy", "clock")]
-script = ExtResource("10")
+script = ExtResource("12")
 world_map = NodePath("../../Map")
 roster = NodePath("../../Units")
 diplomacy = NodePath("../../Diplomacy")
 clock = NodePath("../../Clock")
 
 [node name="VictorySystem" type="Node" parent="Systems" node_paths=PackedStringArray("world_map", "roster", "clock", "result")]
-script = ExtResource("14")
+script = ExtResource("16")
 world_map = NodePath("../../Map")
 roster = NodePath("../../Units")
 clock = NodePath("../../Clock")
 result = NodePath("../../Result")
 
-[node name="AIPlanner" type="Node" parent="Systems" node_paths=PackedStringArray("world_map", "roster", "routes", "diplomacy", "budget", "commands", "clock")]
-script = ExtResource("17")
+[node name="AIPlanner" type="Node" parent="Systems" node_paths=PackedStringArray("world_map", "roster", "routes", "supply_network", "diplomacy", "budget", "commands", "clock")]
+script = ExtResource("19")
 world_map = NodePath("../../Map")
 roster = NodePath("../../Units")
 routes = NodePath("../../RoutePlanner")
+supply_network = NodePath("../../SupplyNetwork")
 diplomacy = NodePath("../../Diplomacy")
 budget = NodePath("../../Budget")
 commands = NodePath("../../Commands")
 clock = NodePath("../../Clock")
 
 [node name="AIController" type="Node" parent="Systems" node_paths=PackedStringArray("world_map", "seats", "planner", "clock")]
-script = ExtResource("16")
+script = ExtResource("18")
 world_map = NodePath("../../Map")
 seats = NodePath("../../Seats")
 planner = NodePath("../../Systems/AIPlanner")
 clock = NodePath("../../Clock")
 
 [node name="RangeRing" type="Node2D" parent="." node_paths=PackedStringArray("world_map", "controller")]
-script = ExtResource("35")
+script = ExtResource("37")
 world_map = NodePath("../Map")
 controller = NodePath("../PlayerController")
 
 [node name="WarSaver" type="Node" parent="." node_paths=PackedStringArray("world_map", "roster", "treasuries", "seats", "clock", "result", "diplomacy")]
-script = ExtResource("26")
+script = ExtResource("28")
 world_map = NodePath("../Map")
 roster = NodePath("../Units")
 treasuries = NodePath("../Treasuries")
@@ -244,7 +257,7 @@ offset_top = 16.0
 theme_override_font_sizes/font_size = 28
 theme_override_constants/outline_size = 6
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
-script = ExtResource("27")
+script = ExtResource("29")
 world_map = NodePath("../../Map")
 seats = NodePath("../../Seats")
 victory = NodePath("../../Systems/VictorySystem")
@@ -255,7 +268,7 @@ offset_top = 60.0
 theme_override_font_sizes/font_size = 22
 theme_override_constants/outline_size = 6
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
-script = ExtResource("30")
+script = ExtResource("32")
 world_map = NodePath("../../Map")
 seats = NodePath("../../Seats")
 treasuries = NodePath("../../Treasuries")
@@ -268,7 +281,7 @@ anchor_right = 0.5
 offset_top = 16.0
 grow_horizontal = 2
 theme_override_constants/separation = 8
-script = ExtResource("29")
+script = ExtResource("31")
 clock = NodePath("../../Clock")
 commands = NodePath("../../Commands")
 time_label = NodePath("Time")
@@ -292,7 +305,7 @@ grow_horizontal = 0
 focus_mode = 0
 theme_override_font_sizes/font_size = 24
 text = "Leave"
-script = ExtResource("28")
+script = ExtResource("30")
 
 [node name="NewsLabel" type="Label" parent="HUD" node_paths=PackedStringArray("world_map", "diplomacy", "clock")]
 anchors_preset = 1
@@ -306,7 +319,7 @@ horizontal_alignment = 2
 theme_override_font_sizes/font_size = 17
 theme_override_constants/outline_size = 6
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
-script = ExtResource("34")
+script = ExtResource("36")
 world_map = NodePath("../../Map")
 diplomacy = NodePath("../../Diplomacy")
 clock = NodePath("../../Clock")
@@ -325,7 +338,7 @@ offset_right = -24.0
 offset_bottom = -24.0
 grow_horizontal = 0
 grow_vertical = 0
-script = ExtResource("31")
+script = ExtResource("33")
 controller = NodePath("../../PlayerController")
 seats = NodePath("../../Seats")
 treasuries = NodePath("../../Treasuries")
@@ -386,7 +399,7 @@ offset_left = 24.0
 offset_top = -24.0
 offset_bottom = -24.0
 grow_vertical = 0
-script = ExtResource("32")
+script = ExtResource("34")
 controller = NodePath("../../PlayerController")
 world_map = NodePath("../../Map")
 roster = NodePath("../../Units")
@@ -428,5 +441,5 @@ theme_override_font_sizes/font_size = 64
 theme_override_constants/outline_size = 6
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
 horizontal_alignment = 1
-script = ExtResource("33")
+script = ExtResource("35")
 result = NodePath("../../Result")
