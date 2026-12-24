@@ -102,8 +102,14 @@ func can_build_units(team: Team) -> bool:
 
 ## What the current owner really gets out of it.
 func get_income_per_day(commodity: Commodity) -> float:
-	var output: float = output_per_day.get(commodity, 0.0)
-	return output * OCCUPIED_OUTPUT if is_occupied() else output
+	return output_per_day.get(commodity, 0.0) * _get_output_share(owner_team)
+
+## Everything a team would get out of it per day, added up.
+func get_output_for(team: Team) -> float:
+	var output := 0.0
+	for commodity in output_per_day:
+		output += output_per_day[commodity]
+	return output * _get_output_share(team)
 
 func save_state() -> Dictionary:
 	return {"owner": owner_id, "production": production.save_state()}
@@ -111,6 +117,9 @@ func save_state() -> Dictionary:
 func load_state(state: Dictionary) -> void:
 	owner_id = state["owner"]
 	production.load_state(state["production"])
+
+func _get_output_share(team: Team) -> float:
+	return 1.0 if team == homeland_team else OCCUPIED_OUTPUT
 
 func _get_color() -> Color:
 	return owner_team.color if owner_team else NEUTRAL_COLOR

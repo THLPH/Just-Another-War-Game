@@ -12,5 +12,13 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+[sub_resource type="StyleBoxFlat" id="List"]
+bg_color = Color(0.27, 0.33, 0.4, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
 [resource]
 PanelContainer/styles/panel = SubResource("Panel")
+ScrollContainer/styles/panel = SubResource("List")

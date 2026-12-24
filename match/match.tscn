@@ -24,19 +24,23 @@
 [ext_resource type="Script" path="res://match/commands.gd" id="22"]
 [ext_resource type="Script" path="res://match/game_clock.gd" id="23"]
 [ext_resource type="Script" path="res://match/match_result.gd" id="24"]
-[ext_resource type="Script" path="res://match/diplomacy.gd" id="25"]
-[ext_resource type="Script" path="res://economy/treasuries.gd" id="26"]
-[ext_resource type="Script" path="res://economy/budget.gd" id="27"]
-[ext_resource type="Script" path="res://save/war_saver.gd" id="28"]
-[ext_resource type="Script" path="res://ui/status_label.gd" id="29"]
-[ext_resource type="Script" path="res://ui/leave_button.gd" id="30"]
-[ext_resource type="Script" path="res://ui/clock_bar.gd" id="31"]
-[ext_resource type="Script" path="res://ui/stock_label.gd" id="32"]
-[ext_resource type="Script" path="res://ui/city_panel.gd" id="33"]
-[ext_resource type="Script" path="res://ui/selection_panel.gd" id="34"]
-[ext_resource type="Script" path="res://ui/result_label.gd" id="35"]
-[ext_resource type="Script" path="res://ui/news_label.gd" id="36"]
-[ext_resource type="Script" path="res://ui/range_ring.gd" id="37"]
+[ext_resource type="Script" path="res://diplomacy/diplomacy.gd" id="25"]
+[ext_resource type="Script" path="res://diplomacy/negotiations.gd" id="26"]
+[ext_resource type="Script" path="res://ai/negotiator.gd" id="27"]
+[ext_resource type="Script" path="res://ui/peace_panel.gd" id="28"]
+[ext_resource type="Script" path="res://ui/offer_panel.gd" id="29"]
+[ext_resource type="Script" path="res://economy/treasuries.gd" id="30"]
+[ext_resource type="Script" path="res://economy/budget.gd" id="31"]
+[ext_resource type="Script" path="res://save/war_saver.gd" id="32"]
+[ext_resource type="Script" path="res://ui/status_label.gd" id="33"]
+[ext_resource type="Script" path="res://ui/leave_button.gd" id="34"]
+[ext_resource type="Script" path="res://ui/clock_bar.gd" id="35"]
+[ext_resource type="Script" path="res://ui/stock_label.gd" id="36"]
+[ext_resource type="Script" path="res://ui/city_panel.gd" id="37"]
+[ext_resource type="Script" path="res://ui/selection_panel.gd" id="38"]
+[ext_resource type="Script" path="res://ui/result_label.gd" id="39"]
+[ext_resource type="Script" path="res://ui/news_label.gd" id="40"]
+[ext_resource type="Script" path="res://ui/range_ring.gd" id="41"]
 
 [sub_resource type="SceneReplicationConfig" id="Clock"]
 properties/0/path = NodePath(".:hours")
@@ -52,7 +56,7 @@ properties/0/spawn = true
 properties/0/replication_mode = 2
 
 [sub_resource type="SceneReplicationConfig" id="Diplomacy"]
-properties/0/path = NodePath(".:wars")
+properties/0/path = NodePath(".:relations")
 properties/0/spawn = true
 properties/0/replication_mode = 2
 
@@ -95,9 +99,10 @@ replication_interval = 0.1
 delta_interval = 0.1
 replication_config = SubResource("Result")
 
-[node name="Diplomacy" type="Node" parent="." node_paths=PackedStringArray("world_map")]
+[node name="Diplomacy" type="Node" parent="." node_paths=PackedStringArray("world_map", "clock")]
 script = ExtResource("25")
 world_map = NodePath("../Map")
+clock = NodePath("../Clock")
 
 [node name="Synchronizer" type="MultiplayerSynchronizer" parent="Diplomacy"]
 replication_interval = 0.1
@@ -109,9 +114,10 @@ script = ExtResource("5")
 world_map = NodePath("../Map")
 diplomacy = NodePath("../Diplomacy")
 
-[node name="SupplyNetwork" type="Node" parent="." node_paths=PackedStringArray("world_map")]
+[node name="SupplyNetwork" type="Node" parent="." node_paths=PackedStringArray("world_map", "diplomacy")]
 script = ExtResource("8")
 world_map = NodePath("../Map")
+diplomacy = NodePath("../Diplomacy")
 
 [node name="Units" type="Node2D" parent="." node_paths=PackedStringArray("world_map", "routes", "clock", "spawner")]
 script = ExtResource("10")
@@ -129,17 +135,31 @@ script = ExtResource("21")
 world_map = NodePath("../Map")
 clock = NodePath("../Clock")
 
-[node name="Treasuries" type="Node" parent="." node_paths=PackedStringArray("world_map", "seats")]
+[node name="Negotiator" type="Node" parent="." node_paths=PackedStringArray("world_map", "roster", "diplomacy")]
+script = ExtResource("27")
+world_map = NodePath("../Map")
+roster = NodePath("../Units")
+diplomacy = NodePath("../Diplomacy")
+
+[node name="Negotiations" type="Node" parent="." node_paths=PackedStringArray("world_map", "diplomacy", "seats", "clock", "negotiator")]
 script = ExtResource("26")
+world_map = NodePath("../Map")
+diplomacy = NodePath("../Diplomacy")
+seats = NodePath("../Seats")
+clock = NodePath("../Clock")
+negotiator = NodePath("../Negotiator")
+
+[node name="Treasuries" type="Node" parent="." node_paths=PackedStringArray("world_map", "seats")]
+script = ExtResource("30")
 world_map = NodePath("../Map")
 seats = NodePath("../Seats")
 
 [node name="Budget" type="Node" parent="." node_paths=PackedStringArray("world_map", "roster")]
-script = ExtResource("27")
+script = ExtResource("31")
 world_map = NodePath("../Map")
 roster = NodePath("../Units")
 
-[node name="Commands" type="Node" parent="." node_paths=PackedStringArray("world_map", "roster", "seats", "treasuries", "clock", "diplomacy")]
+[node name="Commands" type="Node" parent="." node_paths=PackedStringArray("world_map", "roster", "seats", "treasuries", "clock", "diplomacy", "negotiations")]
 script = ExtResource("22")
 world_map = NodePath("../Map")
 roster = NodePath("../Units")
@@ -147,6 +167,7 @@ seats = NodePath("../Seats")
 treasuries = NodePath("../Treasuries")
 clock = NodePath("../Clock")
 diplomacy = NodePath("../Diplomacy")
+negotiations = NodePath("../Negotiations")
 
 [node name="Camera" type="Camera2D" parent="." node_paths=PackedStringArray("world_map")]
 script = ExtResource("6")
@@ -216,13 +237,15 @@ roster = NodePath("../../Units")
 clock = NodePath("../../Clock")
 result = NodePath("../../Result")
 
-[node name="AIPlanner" type="Node" parent="Systems" node_paths=PackedStringArray("world_map", "roster", "routes", "supply_network", "diplomacy", "budget", "commands", "clock")]
+[node name="AIPlanner" type="Node" parent="Systems" node_paths=PackedStringArray("world_map", "roster", "routes", "supply_network", "diplomacy", "negotiations", "negotiator", "budget", "commands", "clock")]
 script = ExtResource("19")
 world_map = NodePath("../../Map")
 roster = NodePath("../../Units")
 routes = NodePath("../../RoutePlanner")
 supply_network = NodePath("../../SupplyNetwork")
 diplomacy = NodePath("../../Diplomacy")
+negotiations = NodePath("../../Negotiations")
+negotiator = NodePath("../../Negotiator")
 budget = NodePath("../../Budget")
 commands = NodePath("../../Commands")
 clock = NodePath("../../Clock")
@@ -235,12 +258,12 @@ planner = NodePath("../../Systems/AIPlanner")
 clock = NodePath("../../Clock")
 
 [node name="RangeRing" type="Node2D" parent="." node_paths=PackedStringArray("world_map", "controller")]
-script = ExtResource("37")
+script = ExtResource("41")
 world_map = NodePath("../Map")
 controller = NodePath("../PlayerController")
 
-[node name="WarSaver" type="Node" parent="." node_paths=PackedStringArray("world_map", "roster", "treasuries", "seats", "clock", "result", "diplomacy")]
-script = ExtResource("28")
+[node name="WarSaver" type="Node" parent="." node_paths=PackedStringArray("world_map", "roster", "treasuries", "seats", "clock", "result", "diplomacy", "negotiations")]
+script = ExtResource("32")
 world_map = NodePath("../Map")
 roster = NodePath("../Units")
 treasuries = NodePath("../Treasuries")
@@ -248,6 +271,7 @@ seats = NodePath("../Seats")
 clock = NodePath("../Clock")
 result = NodePath("../Result")
 diplomacy = NodePath("../Diplomacy")
+negotiations = NodePath("../Negotiations")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
@@ -257,7 +281,7 @@ offset_top = 16.0
 theme_override_font_sizes/font_size = 28
 theme_override_constants/outline_size = 6
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
-script = ExtResource("29")
+script = ExtResource("33")
 world_map = NodePath("../../Map")
 seats = NodePath("../../Seats")
 victory = NodePath("../../Systems/VictorySystem")
@@ -268,7 +292,7 @@ offset_top = 60.0
 theme_override_font_sizes/font_size = 22
 theme_override_constants/outline_size = 6
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
-script = ExtResource("32")
+script = ExtResource("36")
 world_map = NodePath("../../Map")
 seats = NodePath("../../Seats")
 treasuries = NodePath("../../Treasuries")
@@ -281,7 +305,7 @@ anchor_right = 0.5
 offset_top = 16.0
 grow_horizontal = 2
 theme_override_constants/separation = 8
-script = ExtResource("31")
+script = ExtResource("35")
 clock = NodePath("../../Clock")
 commands = NodePath("../../Commands")
 time_label = NodePath("Time")
@@ -305,9 +329,9 @@ grow_horizontal = 0
 focus_mode = 0
 theme_override_font_sizes/font_size = 24
 text = "Leave"
-script = ExtResource("30")
+script = ExtResource("34")
 
-[node name="NewsLabel" type="Label" parent="HUD" node_paths=PackedStringArray("world_map", "diplomacy", "clock")]
+[node name="NewsLabel" type="Label" parent="HUD" node_paths=PackedStringArray("world_map", "diplomacy", "negotiations", "clock")]
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
@@ -319,12 +343,13 @@ horizontal_alignment = 2
 theme_override_font_sizes/font_size = 17
 theme_override_constants/outline_size = 6
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
-script = ExtResource("36")
+script = ExtResource("40")
 world_map = NodePath("../../Map")
 diplomacy = NodePath("../../Diplomacy")
+negotiations = NodePath("../../Negotiations")
 clock = NodePath("../../Clock")
 
-[node name="CityPanel" type="PanelContainer" parent="HUD" node_paths=PackedStringArray("controller", "seats", "treasuries", "commands", "diplomacy", "clock", "name_label", "info_label", "build_box", "queue_label", "play_button", "war_button")]
+[node name="CityPanel" type="PanelContainer" parent="HUD" node_paths=PackedStringArray("controller", "seats", "treasuries", "commands", "diplomacy", "clock", "peace_panel", "name_label", "info_label", "build_box", "queue_label", "play_button", "war_button", "peace_button", "alliance_button")]
 visible = false
 custom_minimum_size = Vector2(440, 0)
 anchors_preset = 3
@@ -338,19 +363,22 @@ offset_right = -24.0
 offset_bottom = -24.0
 grow_horizontal = 0
 grow_vertical = 0
-script = ExtResource("33")
+script = ExtResource("37")
 controller = NodePath("../../PlayerController")
 seats = NodePath("../../Seats")
 treasuries = NodePath("../../Treasuries")
 commands = NodePath("../../Commands")
 diplomacy = NodePath("../../Diplomacy")
 clock = NodePath("../../Clock")
+peace_panel = NodePath("../../HUD/PeacePanel")
 name_label = NodePath("Margin/Box/Name")
 info_label = NodePath("Margin/Box/Info")
 build_box = NodePath("Margin/Box/Build")
 queue_label = NodePath("Margin/Box/Queue")
 play_button = NodePath("Margin/Box/Play")
 war_button = NodePath("Margin/Box/War")
+peace_button = NodePath("Margin/Box/Peace")
+alliance_button = NodePath("Margin/Box/Alliance")
 
 [node name="Margin" type="MarginContainer" parent="HUD/CityPanel"]
 layout_mode = 2
@@ -382,6 +410,16 @@ layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 18
 
+[node name="Peace" type="Button" parent="HUD/CityPanel/Margin/Box"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+
+[node name="Alliance" type="Button" parent="HUD/CityPanel/Margin/Box"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+
 [node name="Build" type="VBoxContainer" parent="HUD/CityPanel/Margin/Box"]
 layout_mode = 2
 
@@ -399,7 +437,7 @@ offset_left = 24.0
 offset_top = -24.0
 offset_bottom = -24.0
 grow_vertical = 0
-script = ExtResource("34")
+script = ExtResource("38")
 controller = NodePath("../../PlayerController")
 world_map = NodePath("../../Map")
 roster = NodePath("../../Units")
@@ -441,5 +479,164 @@ theme_override_font_sizes/font_size = 64
 theme_override_constants/outline_size = 6
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
 horizontal_alignment = 1
-script = ExtResource("35")
+script = ExtResource("39")
 result = NodePath("../../Result")
+
+[node name="OfferPanel" type="PanelContainer" parent="HUD" node_paths=PackedStringArray("negotiations", "commands", "offer_label", "accept_button", "refuse_button")]
+visible = false
+custom_minimum_size = Vector2(520, 0)
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -260.0
+offset_top = 76.0
+offset_right = 260.0
+offset_bottom = 76.0
+grow_horizontal = 2
+script = ExtResource("29")
+negotiations = NodePath("../../Negotiations")
+commands = NodePath("../../Commands")
+offer_label = NodePath("Margin/Box/Offer")
+accept_button = NodePath("Margin/Box/Buttons/Accept")
+refuse_button = NodePath("Margin/Box/Buttons/Refuse")
+
+[node name="Margin" type="MarginContainer" parent="HUD/OfferPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="Box" type="VBoxContainer" parent="HUD/OfferPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Offer" type="Label" parent="HUD/OfferPanel/Margin/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Buttons" type="HBoxContainer" parent="HUD/OfferPanel/Margin/Box"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 20
+
+[node name="Accept" type="Button" parent="HUD/OfferPanel/Margin/Box/Buttons"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "Accept"
+
+[node name="Refuse" type="Button" parent="HUD/OfferPanel/Margin/Box/Buttons"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "Refuse"
+
+[node name="PeacePanel" type="PanelContainer" parent="HUD" node_paths=PackedStringArray("controller", "world_map", "seats", "diplomacy", "negotiator", "commands", "title_label", "given_box", "demanded_box", "answer_label", "send_button", "cancel_button")]
+visible = false
+custom_minimum_size = Vector2(680, 0)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -340.0
+offset_top = -250.0
+offset_right = 340.0
+offset_bottom = 250.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("28")
+controller = NodePath("../../PlayerController")
+world_map = NodePath("../../Map")
+seats = NodePath("../../Seats")
+diplomacy = NodePath("../../Diplomacy")
+negotiator = NodePath("../../Negotiator")
+commands = NodePath("../../Commands")
+title_label = NodePath("Margin/Box/Title")
+given_box = NodePath("Margin/Box/Columns/Given/Scroll/List")
+demanded_box = NodePath("Margin/Box/Columns/Demanded/Scroll/List")
+answer_label = NodePath("Margin/Box/Answer")
+send_button = NodePath("Margin/Box/Buttons/Send")
+cancel_button = NodePath("Margin/Box/Buttons/Cancel")
+
+[node name="Margin" type="MarginContainer" parent="HUD/PeacePanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="Box" type="VBoxContainer" parent="HUD/PeacePanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="HUD/PeacePanel/Margin/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+
+[node name="Columns" type="HBoxContainer" parent="HUD/PeacePanel/Margin/Box"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 20
+
+[node name="Answer" type="Label" parent="HUD/PeacePanel/Margin/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="Buttons" type="HBoxContainer" parent="HUD/PeacePanel/Margin/Box"]
+layout_mode = 2
+alignment = 2
+theme_override_constants/separation = 12
+
+[node name="Given" type="VBoxContainer" parent="HUD/PeacePanel/Margin/Box/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Label" type="Label" parent="HUD/PeacePanel/Margin/Box/Columns/Given"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "You give"
+
+[node name="Scroll" type="ScrollContainer" parent="HUD/PeacePanel/Margin/Box/Columns/Given"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 260)
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="HUD/PeacePanel/Margin/Box/Columns/Given/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Demanded" type="VBoxContainer" parent="HUD/PeacePanel/Margin/Box/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Label" type="Label" parent="HUD/PeacePanel/Margin/Box/Columns/Demanded"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "You get"
+
+[node name="Scroll" type="ScrollContainer" parent="HUD/PeacePanel/Margin/Box/Columns/Demanded"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 260)
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="HUD/PeacePanel/Margin/Box/Columns/Demanded/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Cancel" type="Button" parent="HUD/PeacePanel/Margin/Box/Buttons"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "Never mind"
+
+[node name="Send" type="Button" parent="HUD/PeacePanel/Margin/Box/Buttons"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "Send the offer"

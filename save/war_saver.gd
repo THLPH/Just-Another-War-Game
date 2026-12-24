@@ -12,6 +12,7 @@ const SAVE_INTERVAL = 60.0
 @export var clock: GameClock
 @export var result: MatchResult
 @export var diplomacy: Diplomacy
+@export var negotiations: Negotiations
 
 var _path: String
 
@@ -43,7 +44,8 @@ func save_war() -> void:
 		"units": roster.units.map(func(unit: Unit): return unit.save_state()),
 		"treasuries": treasuries.save_state(),
 		"seats": seats.save_state(),
-		"wars": diplomacy.wars,
+		"relations": diplomacy.relations,
+		"offers": negotiations.save_state(),
 		"winner": result.winner_id,
 	})
 	if error != OK:
@@ -52,7 +54,10 @@ func save_war() -> void:
 func load_war(path: String) -> void:
 	var state := SaveFiles.read(path)
 	clock.load_state(state["clock"])
-	diplomacy.wars = state["wars"]
+	if state.has("relations"):
+		diplomacy.relations = state["relations"]
+	else:
+		diplomacy.load_old_wars(state["wars"]) # Saves from before peace deals
 	for city in world_map.cities:
 		city.load_state(state["cities"][String(city.name)])
 	for unit_state in state["units"]:
@@ -61,4 +66,5 @@ func load_war(path: String) -> void:
 		roster.spawn(type, world_map.get_team(unit_state["team"]), city).load_state(unit_state)
 	treasuries.load_state(state["treasuries"])
 	seats.load_state(state["seats"])
+	negotiations.load_state(state.get("offers", []))
 	result.winner_id = state["winner"]

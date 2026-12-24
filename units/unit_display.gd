@@ -9,6 +9,7 @@ const AIRCRAFT_OFFSET = Vector2(0, -48) ## Above the ground units
 const SAME_STACK_KM = 5.0
 const OWN_COLOR = Color(0.35, 1.0, 0.4)
 const ENEMY_COLOR = Color(1.0, 0.2, 0.2)
+const ALLY_COLOR = Color(0.3, 0.75, 1.0)
 const OTHER_COLOR = Color.BLACK
 
 @export var world_map: WorldMap
@@ -81,4 +82,6 @@ func _get_main_symbol(stack: Array) -> String:
 func _get_border_color(team: Team) -> Color:
 	if team == seats.local_team:
 		return OWN_COLOR
+	if diplomacy.is_allied(team, seats.local_team):
+		return ALLY_COLOR
 	return ENEMY_COLOR if diplomacy.is_at_war(team, seats.local_team) else OTHER_COLOR

@@ -1,6 +1,7 @@
 class_name RoutePlanner
 extends Node
-## Finds the way by road. Nations at peace with a team are closed to it.
+## Finds the way by road. Other nations are closed to a team, unless they're at war, allied
+## or in a truce with it.
 
 @export var world_map: WorldMap
 @export var diplomacy: Diplomacy
@@ -22,7 +23,14 @@ func _ready() -> void:
 	diplomacy.changed.connect(func(): _prepared_team = null)
 
 func can_enter(team: Team, city: City) -> bool:
-	return city.owner_team == null or city.owner_team == team or diplomacy.is_at_war(team, city.owner_team)
+	return city.owner_team == null or diplomacy.has_passage(team, city.owner_team) or is_hostile(team, city)
+
+func is_hostile(team: Team, city: City) -> bool:
+	return diplomacy.is_at_war(team, city.owner_team)
+
+## Own cities and those of allies.
+func is_friendly(team: Team, city: City) -> bool:
+	return city.owner_team == team or diplomacy.is_allied(team, city.owner_team)
 
 ## Shortest route, including both ends. Empty if there's no way through.
 func find_route(team: Team, from: City, to: City) -> Array[City]:

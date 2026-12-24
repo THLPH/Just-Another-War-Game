@@ -26,7 +26,7 @@ func is_airborne() -> bool:
 
 ## Whether it's an enemy city we can reach and come home from.
 func can_strike(city: City) -> bool:
-	return city.owner_team != null and city.owner_team != _unit.team and _routes.can_enter(_unit.team, city) \
+	return _routes.is_hostile(_unit.team, city) \
 			and _world_map.get_distance_km(current_city.position, city.position) <= _unit.type.flight_radius_km
 
 func has_orders() -> bool:
@@ -100,7 +100,7 @@ func _find_nearest_own_city() -> City:
 	return nearest
 
 func _can_land(city: City) -> bool:
-	return city.owner_team == _unit.team
+	return _routes.is_friendly(_unit.team, city)
 
 func _get_km_to(city: City) -> float:
 	return _world_map.get_distance_km(_unit.position, city.position)

@@ -8,7 +8,10 @@ extends Node
 ## The same for starting a whole new war, which it wants to be surer about.
 @export_range(0.0, 1.0) var min_health_left_for_war: float = 0.6
 ## Chance per decision to start a war that looks good.
-@export_range(0.0, 1.0) var war_chance: float = 0.02
+@export_range(0.0, 1.0) var war_chance: float = 0.04
+## Chance per decision to look for a way out of a war, and for new allies.
+@export_range(0.0, 1.0) var peace_chance: float = 0.1
+@export_range(0.0, 1.0) var alliance_chance: float = 0.02
 ## Aircraft go out when they'd destroy this many times what they'd lose.
 @export var min_strike_ratio: float = 1.5
 ## No new wars before this, so everyone gets a chance to settle in.
@@ -23,6 +26,8 @@ extends Node
 @export var routes: RoutePlanner
 @export var supply_network: SupplyNetwork
 @export var diplomacy: Diplomacy
+@export var negotiations: Negotiations
+@export var negotiator: Negotiator
 @export var budget: Budget
 @export var commands: Commands
 @export var clock: GameClock
@@ -34,7 +39,9 @@ func plan(team: Team) -> void:
 	var situation := Situation.new(team, world_map, roster, diplomacy)
 	if situation.own_cities.is_empty() and situation.own_units.is_empty():
 		return
+	_negotiate(situation)
 	_build_units(situation)
+	_bring_home(situation)
 	_send_aircraft(situation)
 	_break_sieges(situation)
 	_call_off_bad_attacks(situation)
@@ -44,13 +51,44 @@ func plan(team: Team) -> void:
 	if situation.get_front().is_empty():
 		_consider_war(situation)
 
+func _negotiate(situation: Situation) -> void:
+	if randf() < peace_chance:
+		for enemy in diplomacy.get_enemies(situation.team):
+			if diplomacy.can_make_peace(situation.team, enemy):
+				_send_offer(negotiator.find_peace_offer(situation.team, enemy))
+	if randf() < alliance_chance:
+		for partner in negotiator.find_allies(situation.team):
+			_send_offer(Offer.new(Offer.Kind.ALLIANCE, situation.team, partner))
+
+func _send_offer(offer: Offer) -> void:
+	if offer != null and not negotiations.is_too_soon(offer):
+		commands.send_offer(offer)
+
+# After a war, some units are left in cities that aren't ours
+func _bring_home(situation: Situation) -> void:
+	for unit in situation.own_units:
+		if not unit.is_moving() and unit.get_current_city().owner_team != situation.team:
+			var home := _find_nearest_home(situation, unit.get_current_city())
+			if home != null:
+				commands.move(situation.team, unit, home)
+
+func _find_nearest_home(situation: Situation, from: City) -> City:
+	var nearest: City = null
+	var nearest_km := INF
+	for city in situation.own_cities:
+		var route := routes.find_route(situation.team, from, city)
+		if not route.is_empty() and routes.get_route_km(route) < nearest_km:
+			nearest = city
+			nearest_km = routes.get_route_km(route)
+	return nearest
+
 func _build_units(situation: Situation) -> void:
 	for city in situation.own_cities:
 		if city.can_build_units(situation.team) and city.production.queue.is_empty():
 			var type := _wanted.get(city) as UnitType
 			if type == null or type not in situation.team.unit_types:
 				type = BuildAdvisor.pick_type(situation.team, situation.get_units_of(situation.team),
-						situation.get_rivals(_get_neighboring_teams(situation)))
+						situation.get_rivals(world_map.get_neighboring_teams(situation.team)))
 			if type != null and budget.can_sustain(situation.team, type):
 				_wanted[city] = type
 				commands.build(situation.team, city, type)
@@ -126,7 +164,8 @@ func _call_off_bad_attacks(situation: Situation) -> void:
 	for city: City in groups:
 		var group: Array[Unit] = []
 		group.assign(groups[city])
-		if not _simulate_attack(situation, group, city).attackers_win:
+		var is_worth_it := situation.is_target(city) and _simulate_attack(situation, group, city).attackers_win
+		if not is_worth_it and not diplomacy.has_passage(situation.team, city.owner_team):
 			for unit in group:
 				commands.move(situation.team, unit, unit.get_current_city())
 
@@ -134,7 +173,8 @@ func _call_off_bad_attacks(situation: Situation) -> void:
 func _get_spare_units(situation: Situation) -> Dictionary[City, Array]:
 	var spare: Dictionary[City, Array] = {}
 	for unit in situation.own_units:
-		if not unit.is_moving() and unit.get_current_city() not in spare:
+		if not unit.is_moving() and unit.get_current_city() not in spare \
+				and unit.get_current_city().owner_team == situation.team:
 			var city := unit.get_current_city()
 			var garrison := situation.get_garrison(city)
 			var needed := _count_needed_to_hold(garrison, situation.get_threat(city))
@@ -222,25 +262,22 @@ func _pick_rally_point(situation: Situation) -> City:
 			best_score = score
 	return best
 
-# Plays out our whole army against theirs, for every neighbor
+# Plays out our whole army against theirs and their allies', for every neighbor
 func _consider_war(situation: Situation) -> void:
 	if clock.hours < peaceful_days * 24.0 or randf() > war_chance:
 		return
 	var army := situation.own_units.slice(situation.own_cities.size()) # Minus who has to stay home
 	var best: Team = null
 	var best_health := min_health_left_for_war
-	for other in _get_neighboring_teams(situation):
-		var forecast := BattleForecast.run(army, situation.get_units_of(other), true)
+	for other in world_map.get_neighboring_teams(situation.team):
+		if not diplomacy.can_declare_war(situation.team, other):
+			continue
+		var defenders := situation.get_units_of(other).duplicate()
+		for ally in diplomacy.get_allies(other):
+			defenders.append_array(situation.get_units_of(ally))
+		var forecast := BattleForecast.run(army, defenders, true)
 		if forecast.attackers_win and forecast.attacker_health_left >= best_health:
 			best = other
 			best_health = forecast.attacker_health_left
 	if best != null:
 		commands.declare_war(situation.team, best)
-
-func _get_neighboring_teams(situation: Situation) -> Array[Team]:
-	var teams: Array[Team] = []
-	for city in situation.own_cities:
-		for neighbor in city.neighbors:
-			if neighbor.owner_team != null and neighbor.owner_team != situation.team and neighbor.owner_team not in teams:
-				teams.append(neighbor.owner_team)
-	return teams

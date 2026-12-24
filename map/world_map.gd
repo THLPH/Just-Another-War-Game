@@ -52,6 +52,15 @@ func get_city_at(point: Vector2) -> City:
 func get_team_cities(team: Team) -> Array[City]:
 	return cities.filter(func(city: City): return city.owner_team == team)
 
+## Everyone with a city one road away from one of this team's.
+func get_neighboring_teams(team: Team) -> Array[Team]:
+	var neighbors: Array[Team] = []
+	for city in get_team_cities(team):
+		for neighbor in city.neighbors:
+			if neighbor.owner_team != null and neighbor.owner_team != team and neighbor.owner_team not in neighbors:
+				neighbors.append(neighbor.owner_team)
+	return neighbors
+
 func get_capital(team: Team) -> City:
 	var homeland := cities.filter(func(city: City): return city.homeland_team == team)
 	for city in homeland:

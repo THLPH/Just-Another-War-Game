@@ -60,6 +60,7 @@ func get_besiegers(city: City) -> Array[Unit]:
 ## Everyone we're at war with, or everyone else if we aren't.
 func get_rivals(neighbors: Array[Team]) -> Array[Unit]:
 	var enemies := _diplomacy.get_enemies(team)
+	neighbors = neighbors.filter(func(other: Team): return not _diplomacy.is_allied(team, other))
 	var units: Array[Unit] = []
 	for other in neighbors if enemies.is_empty() else enemies:
 		units.append_array(get_units_of(other))

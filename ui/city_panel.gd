@@ -1,6 +1,6 @@
 extends PanelContainer
-## Shows the selected city and what the player can do there: build, declare war, or pick
-## its nation to play.
+## Shows the selected city and what the player can do there: build, deal with its owner, or
+## pick its nation to play.
 
 @export var controller: PlayerController
 @export var seats: Seats
@@ -14,6 +14,9 @@ extends PanelContainer
 @export var queue_label: Label
 @export var play_button: Button
 @export var war_button: Button
+@export var peace_button: Button
+@export var alliance_button: Button
+@export var peace_panel: Control
 
 var _build_buttons: Dictionary[UnitType, Button] = {}
 
@@ -22,6 +25,8 @@ func _ready() -> void:
 	seats.local_team_changed.connect(_make_build_buttons)
 	play_button.pressed.connect(func(): seats.request_team(controller.selected_city.owner_team))
 	war_button.pressed.connect(func(): commands.request_war(controller.selected_city.owner_team))
+	peace_button.pressed.connect(func(): peace_panel.open(controller.selected_city.owner_team))
+	alliance_button.pressed.connect(_on_alliance_pressed)
 	_make_build_buttons()
 
 func _on_selected_city_changed() -> void:
@@ -72,11 +77,23 @@ func _update() -> void:
 
 func _update_nation_buttons(team: Team) -> void:
 	play_button.visible = seats.local_team == null and team != null
-	war_button.visible = seats.local_team != null and team != null and team != seats.local_team \
-			and not diplomacy.is_at_war(seats.local_team, team)
+	var is_allied := diplomacy.is_allied(seats.local_team, team)
+	war_button.visible = diplomacy.can_declare_war(seats.local_team, team)
+	peace_button.visible = diplomacy.is_at_war(seats.local_team, team)
+	peace_button.disabled = not diplomacy.can_make_peace(seats.local_team, team)
+	alliance_button.visible = is_allied or diplomacy.can_ally(seats.local_team, team)
 	if team != null:
+		peace_button.text = "No peace talks on the first day" if peace_button.disabled else "Offer peace"
+		alliance_button.text = "End the alliance" if is_allied else "Offer an alliance"
 		play_button.text = "Play as %s" % team.display_name
 		war_button.text = "Declare war on %s" % team.display_name
+
+func _on_alliance_pressed() -> void:
+	var team := controller.selected_city.owner_team
+	if diplomacy.is_allied(seats.local_team, team):
+		commands.request_end_alliance(team)
+	else:
+		commands.request_offer(Offer.new(Offer.Kind.ALLIANCE, seats.local_team, team))
 
 func _describe(city: City) -> String:
 	var lines := PackedStringArray()
@@ -89,6 +106,10 @@ func _describe(city: City) -> String:
 		lines.append(city.owner_team.display_name)
 	if diplomacy.is_at_war(seats.local_team, city.owner_team):
 		lines.append("At war with you")
+	elif diplomacy.is_allied(seats.local_team, city.owner_team):
+		lines.append("Your ally")
+	elif diplomacy.is_in_truce(seats.local_team, city.owner_team):
+		lines.append("Truce for %s" % GameClock.format_duration(diplomacy.get_hours(seats.local_team, city.owner_team)))
 	if city.is_cut_off:
 		lines.append("Cut off from supply")
 	for commodity in city.output_per_day:
